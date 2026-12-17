@@ -8,76 +8,91 @@
 <title>между нами — итоги года в Telegram</title>
 <style id="fontcss">{{FONT_CSS}}</style>
 <style id="css">{{CSS}}</style>
+<style id="framecss">{{FRAME_CSS}}</style>
+<style id="appcss">{{APP_CSS}}</style>
 </head>
 <body>
 <div id="app">
-<div class="app">
+<div id="landing" class="app">
   <div class="hero">
     <section class="panel">
       <h1>между<br>нами</h1>
-      <p class="lead">Итоги года по вашей переписке в Telegram: кто писал первым, сколько раз «люблю», час-пик, милые словечки, смех и ещё 20 карточек.</p>
-      <div class="safe"><span class="sw" style="--c:var(--c0)"></span><div><b>Всё остаётся на твоём компьютере.</b>
-        Файл читается прямо в браузере и никуда не отправляется — странице вообще запрещено выходить в интернет.
+      <p class="lead">Итоги переписки в Telegram в виде истории из 40–60 кадров: кто пишет первым, сколько раз «люблю тебя», час-пик, милые словечки, смех, ваш общий язык — и викторина по переписке.</p>
+      <div class="safe"><span class="sw" style="--c:var(--c0)"></span><div><b>Всё остаётся на вашем компьютере.</b>
+        Файл читается прямо в браузере и никуда не отправляется — странице запрещено выходить в интернет.
         Чтобы убедиться, можно выключить Wi-Fi перед тем, как открыть файл.</div></div>
       <details class="more" style="margin-top:22px">
         <summary>Как выгрузить чат из Telegram</summary>
         <ol class="steps" style="margin-top:12px">
           <li>Нужен <b>Telegram Desktop</b> для компьютера (Windows, macOS или Linux) — с телефона выгрузить нельзя.</li>
-          <li>Открой нужный чат → нажми <b>⋮</b> в правом верхнем углу → <b>«Экспорт истории чата»</b>.</li>
-          <li>Сними галочки с фото, видео, голосовых и файлов — для статистики они не нужны, а экспорт пойдёт в разы быстрее.</li>
-          <li>Внизу окна выбери формат <b>«Машиночитаемый JSON»</b> и нажми <b>«Экспортировать»</b>.</li>
-          <li>Когда закончится, нажми <b>«Показать»</b> — в папке будет файл <b>result.json</b>. Его и перетащи сюда.</li>
+          <li>Откройте нужный чат → нажмите <b>⋮</b> в правом верхнем углу → <b>«Экспорт истории чата»</b>.</li>
+          <li>Снимите галочки с фото, видео, голосовых и файлов — для статистики они не нужны, а экспорт пойдёт в разы быстрее.</li>
+          <li>Внизу окна выберите формат <b>«Машиночитаемый JSON»</b> и нажмите <b>«Экспортировать»</b>.</li>
+          <li>Когда закончится, нажмите <b>«Показать»</b> — в папке будет файл <b>result.json</b>. Его и перетащите сюда.</li>
         </ol>
       </details>
     </section>
     <section class="panel">
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Выбрать файл result.json">
-        <b>Перетащи сюда result.json</b>
-        <span>или нажми, чтобы выбрать файл</span>
+        <b>Перетащите сюда result.json</b>
+        <span>или нажмите, чтобы выбрать файл</span>
         <input id="file" type="file" accept=".json,application/json">
       </div>
+      <div class="actions" style="justify-content:center"><button class="btn ghost" id="demo">Посмотреть на демо-данных</button></div>
       <div id="status" class="status" role="status"></div>
     </section>
   </div>
 
   <section id="setup" class="panel" style="margin-top:20px" hidden>
     <h3>Настройки</h3>
+    <p id="demoNote" class="note" hidden>Демо: вымышленная переписка, все имена и сообщения выдуманы.</p>
+    <p id="groupNote" class="note" hidden>Похоже на групповой чат: покажем 6 самых активных участников, остальных объединим в «Остальные».</p>
     <div class="form">
       <div class="field" id="chatField"><label for="chat">Чат</label><select id="chat"></select></div>
-      <div class="field"><label for="period">Период</label><select id="period"></select></div>
-      <div class="field"><label for="me">Кто ты</label><select id="me"></select><small>Будешь первой и синей, как на карточках.</small></div>
+      <div class="field"><label for="period">Период</label><select id="period"></select>
+        <div id="customDates" class="dates" hidden><input type="date" id="dFrom" aria-label="С"> — <input type="date" id="dTo" aria-label="По"></div></div>
+      <div class="field"><label for="me">Кто вы</label><select id="me"></select><small>Будете первым участником и синим цветом.</small></div>
       <div class="field wide"><label>Как подписать участников</label><div class="names" id="names"></div></div>
-      <div class="field"><label for="title">Заголовок карточек</label><input id="title" placeholder="по умолчанию «имя + имя»"></div>
-      <div class="field"><label for="final">Фраза на последней карточке</label><input id="final" value="я тебя люблю люблю люблю"></div>
+      <div class="field"><label for="title">Заголовок</label><input id="title" placeholder="по умолчанию «имя + имя»" maxlength="60"></div>
+      <div class="field"><label for="final">Фраза на последнем кадре</label><input id="final" value="спасибо, что ты есть" maxlength="80"></div>
       <div class="field wide"><label for="ignore">Не учитывать слова</label><textarea id="ignore" placeholder="через запятую: привет, пока, хорошо"></textarea>
-        <small>Эти слова не попадут в «слово года», топы и фразочки. Предлоги, местоимения и слова-паразиты убираются сами.</small></div>
+        <small>Эти слова не попадут в «слово года», топы и фразы. Предлоги, местоимения, междометия и слова-паразиты убираются сами.</small></div>
     </div>
     <details class="more">
-      <summary>Ещё настройки</summary>
+      <summary>Ещё настройки: время, границы экспорта, словари</summary>
       <div class="form" style="margin-top:14px">
+        <div class="field"><label for="tz">Часовой пояс</label><select id="tz"></select><small>Если вы переезжали или экспорт делали в другом поясе — выберите свой. Время пересчитается из date_unixtime.</small></div>
         <div class="field"><label for="dayStart">День начинается в</label><select id="dayStart">
-          <option value="0">00:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5" selected>05:00</option><option value="6">06:00</option></select>
-          <small>Переписка в 2 ночи считается вчерашним днём.</small></div>
+          <option value="0">00:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option></select>
+          <small>Переписка в 2 ночи засчитывается вчерашнему дню.</small></div>
+        <div class="field"><label>Границы экспорта (необязательно)</label><div class="dates"><input type="date" id="exFrom" aria-label="Экспорт с"> — <input type="date" id="exTo" aria-label="Экспорт по"></div>
+          <small>По умолчанию — первое и последнее сообщение. Укажите дату экспорта, если после последнего сообщения была тишина: тогда эти дни посчитаются. Будущие даты не считаются никогда.</small></div>
         <div class="field"><label for="metric">«Кто больше писал за день» — по</label><select id="metric"><option value="messages">сообщениям</option><option value="words">словам</option></select></div>
-        <div class="field"><label for="gap">Новый разговор после паузы, минут</label><input id="gap" type="number" min="1" value="30"></div>
-        <div class="field wide"><label for="fillers">Свой список слов-паразитов</label><textarea id="fillers" placeholder="пусто — встроенный список: ну, типа, короче, как бы, вообще, блин, просто, вот…"></textarea></div>
+        <div class="field"><label for="gap">Новый разговор после паузы, минут</label><input id="gap" type="number" min="1" value="60"></div>
+        <div class="field wide"><label for="fillers">Свой список слов-паразитов</label><textarea id="fillers" placeholder="пусто — встроенный список: ну, типа, короче, как бы, вообще, на самом деле, блин, просто…"></textarea></div>
         <div class="field"><label><input id="keepStop" type="checkbox"> оставить служебные слова в топе</label></div>
       </div>
     </details>
-    <div class="actions" style="margin-top:22px"><button id="build" class="btn">Построить итоги →</button></div>
+    <div class="actions" style="margin-top:22px"><button id="build" class="btn">Построить итоги →</button><button class="btn ghost clearAll">Очистить данные</button></div>
   </section>
 </div>
-<div id="toolbar" class="toolbar" hidden>
-  <button class="btn" id="tSquares">Квадраты для Threads (PNG / PDF)</button>
-  <button class="btn ghost" id="tHtml">Сохранить дашборд (.html)</button>
-  <button class="btn ghost" id="tCsv">Таблица по дням (.csv)</button>
-  <span class="sp"></span>
-  <button class="btn ghost" id="tSetup">↑ Настройки</button>
+
+<div id="shell" hidden>
+  <header class="sh">
+    <div class="sh-t"><h1 id="shTitle"></h1><p id="shMeta"></p></div>
+    <div class="actions"><button class="btn" id="shPlay">▶ Смотреть историю</button><button class="btn ghost" id="shBack">← Файл и настройки</button></div>
+  </header>
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Разделы"></nav>
+  <main class="views">
+    <div class="view" id="v-overview"></div><div class="view wrapv" id="v-analytics" hidden></div><div class="view" id="v-calendar" hidden></div>
+    <div class="view" id="v-lingo" hidden></div><div class="view" id="v-topics" hidden></div><div class="view" id="v-memories" hidden></div>
+    <div class="view" id="v-compare" hidden></div><div class="view" id="v-quiz" hidden></div><div class="view" id="v-metrics" hidden></div>
+    <div class="view" id="v-present" hidden></div><div class="view" id="v-builder" hidden></div><div class="view" id="v-settings" hidden></div>
+  </main>
 </div>
-<div id="report"></div>
 </div>
 <div id="tip" role="tooltip"></div>
-<div id="busy" class="busy" hidden></div>
+<div id="busy" class="busy" hidden><div><p class="bt"></p><div class="bp" hidden><i></i></div></div></div>
 <script>
 try { new RegExp('(?<=a)\\p{Extended_Pictographic}', 'u'); } catch (e) {
   document.getElementById('status').textContent = 'Браузер устарел, и итоги не посчитаются. Открой этот файл в свежем Chrome, Edge, Firefox или Safari (16.4 и новее).';
@@ -86,6 +101,7 @@ try { new RegExp('(?<=a)\\p{Extended_Pictographic}', 'u'); } catch (e) {
 </script>
 <script>{{VENDOR}}</script>
 <script id="reportjs">{{REPORT}}</script>
+<script>const __RU_FREQ__ = {{RU_FREQ}};</script>
 <script>{{APP}}</script>
 </body>
 </html>
