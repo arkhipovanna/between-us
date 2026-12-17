@@ -140,8 +140,8 @@ function fingerprints(R, lemma) {
     const laughStyle = R.laughBy[s].most(1)[0];
     per[s] = {
       sid: s, archetype: best && best.rel > 1.05 ? best : null,
-      avgWords: P.avg_words, medianWords: P.median_words, longest: Math.max(0, ...R.lenBy[s]),
-      burst: median(R.turnLen[s]) || 1, maxBurst: Math.max(0, ...R.turnLen[s]),
+      avgWords: P.avg_words, medianWords: P.median_words, longest: maxOf(R.lenBy[s], 0),
+      burst: median(R.turnLen[s]) || 1, maxBurst: maxOf(R.turnLen[s], 0),
       emoji: R.emojiBy[s].most(3), greeting: R.greetBy[s].most(1)[0] || null, agree: R.agreeBy[s].most(1)[0] || null,
       opener: R.openerBy[s].most(1)[0] || null, filler: R.fillerBy[s].most(1)[0] || null, laugh: laughStyle || null,
       words: characteristic(R, s, lemma, 6),
