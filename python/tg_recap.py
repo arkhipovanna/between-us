@@ -92,10 +92,71 @@ CUTE_WORDS = {
 }
 CUTE_RE = {k: re.compile(r"^(?:" + v + r")$") for k, v in CUTE_WORDS.items()}
 
-LOVE_RE = re.compile(
-    r"(?<![а-яёa-z])(люблю|обожаю тебя|влюблен\w*|влюблена|love you|love u|ily|ilu|лав ю|лавлю)(?![а-яёa-z])",
-    re.I)
-LOVE_WORD_RE = re.compile(r"(?<![а-яё])люблю(?![а-яё])", re.I)
+# Признания: «люблю/обожаю» рядом с «тебя», без отрицания перед глаголом. Та же логика, что в between-us.html.
+LOVE_VERBS = {"люблю", "обожаю"}
+LOVE_OBJECTS = {"тебя", "тя"}
+LOVE_FREE_WORDS = set("""я тоже и тебя тя очень сильно так безумно больше всех на свете всего сердца
+  жизни очень-очень оч да ну а еще сильнее бесконечно до луны обратно навсегда всегда тож тожи ты знаешь
+  же вот как мой моя солнце зай котик малыш люблю обожаю""".split())
+NEGATIONS = {"не", "нет", "никогда", "ни"}
+LOVE_OTHER_OBJECT = set("""его ее их маму папу родителей брата сестру кота собаку это эту этот эти
+  такое такие так как что чтоб чтобы тот ту то те твою твоего твой твои себя всех вас""".split())
+LOVE_PHRASE_RE = re.compile(r"(?<![а-яa-z])(влюбл[её]н[а-я]* в тебя|влюбилась в тебя|влюбился в тебя|без ума от тебя)(?![а-яa-z])")
+LOVE_EN_RE = re.compile(r"(?<![a-z'])(?:i\s+)?(?:(don'?t|do not|never)\s+)?(?:love|luv)\s+(?:you|u|ya)(?![a-z])|(?<![a-z])(ily|ilu|ilysm)(?![a-z])", re.I)
+SENT_SPLIT_RE = re.compile(r"(?<=[.!?;\n…])")
+SQUEEZE_RE = re.compile(r"([а-яa-z])\1{2,}")
+
+
+def classify_love(text: str) -> dict:
+    """kind: love — признание, ambiguous — неоднозначно, negated — «не люблю», other — «люблю пиццу», None — нет."""
+    low = norm(text)
+    love = amb = neg = other = 0
+    for sent in SENT_SPLIT_RE.split(low):
+        sent = URL_RE.sub(" ", sent)
+        if not sent.strip():
+            continue
+        q = "?" in sent
+        tk = [SQUEEZE_RE.sub(r"\1", w) for w in tokens(sent)]
+        for m in LOVE_EN_RE.finditer(sent):
+            if m.group(1):
+                neg += 1
+            else:
+                love += 1
+        if LOVE_PHRASE_RE.search(sent):
+            if re.search(r"(?<![а-яa-z])не (влюбл|без ума)", sent):
+                neg += 1
+            else:
+                love += 1
+        for i, w in enumerate(tk):
+            if w not in LOVE_VERBS:
+                continue
+            before = tk[max(0, i - 2):i]
+            doubt = q or "ли" in tk or "наверное" in tk or "кажется" in tk
+            negated = any(b in NEGATIONS for b in before) or (i >= 3 and tk[i - 3] in NEGATIONS and tk[i - 2] in LOVE_OBJECTS)
+            has_obj = any(b in LOVE_OBJECTS for b in tk[max(0, i - 3):i + 4])
+            nxt = tk[i + 1] if i + 1 < len(tk) else None
+            if "ли" in tk:
+                amb += 1
+            elif negated:
+                neg += 1
+            elif has_obj:
+                if doubt:
+                    amb += 1
+                else:
+                    love += 1
+            elif nxt and (nxt in LOVE_OTHER_OBJECT or nxt not in LOVE_FREE_WORDS):
+                other += 1
+            elif all(t in LOVE_FREE_WORDS for t in tk):
+                if doubt:
+                    amb += 1
+                else:
+                    love += 1
+            else:
+                amb += 1
+    kind = "love" if love else "ambiguous" if amb else "negated" if neg else "other" if other else None
+    return {"kind": kind, "occ": love, "amb": amb, "neg": neg, "other": other}
+
+
 HEARTS = set("❤💕💖💗💓💞💘💝💙💜🧡💛💚🤍🖤🤎♥💌💟😍🥰😘😻💋")
 LAUGH_EMOJI = set("😂🤣😹😆😅")
 LAUGH_TOKEN_RE = re.compile(
@@ -253,13 +314,21 @@ class Msg:
                  "sticker", "edited", "reply", "service", "action", "raw")
 
 
-def parse_messages(chat: dict, day_start: int, names_override: dict[str, str]):
+def parse_messages(chat: dict, day_start: int, names_override: dict[str, str], tz: str | None = None):
+    zone = None
+    if tz:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo(tz)
     msgs: list[Msg] = []
     last_name: dict[str, str] = {}
     for m in chat.get("messages", []):
         try:
-            dt = datetime.fromisoformat(m["date"])
-        except (KeyError, ValueError):
+            if zone and m.get("date_unixtime"):
+                # время в выбранном часовом поясе, а не в том, где делали экспорт
+                dt = datetime.fromtimestamp(int(m["date_unixtime"]), zone).replace(tzinfo=None)
+            else:
+                dt = datetime.fromisoformat(m["date"])
+        except (KeyError, ValueError, TypeError):
             continue
         x = Msg()
         x.raw = m
@@ -322,7 +391,8 @@ def analyze(msgs: list[Msg], names: dict, args) -> dict:
         year = args.year or real_all[-1].day.year
         start, end = date(year, 1, 1), date(year, 12, 31)
     start = max(start, real_all[0].day)
-    end = min(end, real_all[-1].day)
+    # будущие дни (конец года ещё не наступил) не считаются днями тишины
+    end = min(end, real_all[-1].day, date.today())
     if start > end:
         sys.exit("В выбранном периоде нет сообщений.")
 
@@ -417,10 +487,13 @@ def analyze(msgs: list[Msg], names: dict, args) -> dict:
             continue
 
         # любовь
-        lv = LOVE_RE.findall(low)
-        if lv:
+        lv = classify_love(text)
+        P["love_ambiguous"] += 1 if lv["kind"] == "ambiguous" else 0
+        P["love_negated"] += 1 if lv["kind"] == "negated" else 0
+        P["love_other"] += 1 if lv["kind"] == "other" else 0
+        if lv["kind"] == "love":
             P["love_msgs"] += 1
-            P["love_words"] += len(LOVE_WORD_RE.findall(low)) or len(lv)
+            P["love_words"] += lv["occ"]
             love_days[m.day] += 1
             if sid not in first_love:
                 first_love[sid] = m.dt
@@ -1212,7 +1285,7 @@ class Dash:
     ("«обнимаю»", {s: S['ritual_by'][s]['обнимаю'] for s in people}, fmt, True),
     ("«скучаю»", {s: S['ritual_by'][s]['скучаю'] for s in people}, fmt, True),
 ])}
-<p class="note">{fl_txt} Всего {fmt(love_msgs)} {plural(love_msgs, ('сообщение', 'сообщения', 'сообщений'))} с признанием и {fmt(hearts)} {plural(hearts, ('сердечко', 'сердечка', 'сердечек'))}.</p>
+<p class="note">{fl_txt} Всего {fmt(love_msgs)} {plural(love_msgs, ('сообщение', 'сообщения', 'сообщений'))} с признанием и {fmt(hearts)} {plural(hearts, ('сердечко', 'сердечка', 'сердечек'))}. Не засчитаны: неоднозначных {fmt(sum(P[s]['love_ambiguous'] for s in people))}, с отрицанием {fmt(sum(P[s]['love_negated'] for s in people))}, «люблю» не о собеседнике {fmt(sum(P[s]['love_other'] for s in people))}.</p>
 """)
 
         # 8. милые слова
@@ -1623,6 +1696,7 @@ def main(argv=None):
     ap.add_argument("--me", help="кто ты (имя или id) — будешь первым и синим, как на карточке")
     ap.add_argument("--title", help="заголовок карточек (по умолчанию «имя + имя»)")
     ap.add_argument("--final", default="я тебя люблю люблю люблю", help="текст последней карточки")
+    ap.add_argument("--tz", help="часовой пояс, например Europe/Moscow (по умолчанию — как в экспорте)")
     ap.add_argument("--day-start", type=int, default=5,
                     help="во сколько начинается «день» (по умолчанию 5: переписка в 2 ночи — это ещё вчера)")
     ap.add_argument("--daily-metric", choices=["messages", "words"], default="messages",
@@ -1653,7 +1727,7 @@ def main(argv=None):
             overrides[k.strip()] = v.strip()
 
     chat = load_chat(args.export, args.chat)
-    msgs, names = parse_messages(chat, args.day_start, overrides)
+    msgs, names = parse_messages(chat, args.day_start, overrides, args.tz)
     S = analyze(msgs, names, args)
     print_summary(S)
     out = Dash(S, args).render()
