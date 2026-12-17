@@ -1,32 +1,62 @@
 #!/usr/bin/env python3
-"""Собирает web/* в один файл between-us.html (шрифты и библиотеки вшиты, интернет не нужен)."""
+"""Собирает web/* в один файл between-us.html: шрифты, стили, словари и код вшиты, интернет не нужен.
+
+    python3 web/build.py
+"""
 import base64
+import json
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent
 OUT = WEB.parent / "between-us.html"
 
+CYR = "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116"
+LAT = ("U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,"
+       "U+20AC,U+2122,U+2190-2199,U+2212,U+2215,U+FEFF,U+FFFD")
+# семейство, файл, начертание, диапазон весов, unicode-range
+FONTS = [
+    ("Inter Tight", "inter-cyr.woff2", "normal", "400 900", CYR),
+    ("Inter Tight", "inter-lat.woff2", "normal", "400 900", LAT),
+    ("Unbounded", "unbounded-cyr.woff2", "normal", "400 900", CYR),
+    ("Unbounded", "unbounded-lat.woff2", "normal", "400 900", LAT),
+    ("Playfair Display", "playfair-cyr.woff2", "normal", "400 900", CYR),
+    ("Playfair Display", "playfair-lat.woff2", "normal", "400 900", LAT),
+    ("Playfair Display", "playfair-cyr-it.woff2", "italic", "400 900", CYR),
+    ("Playfair Display", "playfair-lat-it.woff2", "italic", "400 900", LAT),
+    ("JetBrains Mono", "jbmono-cyr.woff2", "normal", "400 800", CYR),
+    ("JetBrains Mono", "jbmono-lat.woff2", "normal", "400 800", LAT),
+]
 
-def font_face(file: str, unicode_range: str) -> str:
+
+def font_face(family, file, style, weight, urange):
     b64 = base64.b64encode((WEB / "fonts" / file).read_bytes()).decode()
-    return ("@font-face{font-family:'Inter Tight';font-style:normal;font-weight:400 900;font-display:block;"
-            f"src:url(data:font/woff2;base64,{b64}) format('woff2');unicode-range:{unicode_range}}}")
+    return (f"@font-face{{font-family:'{family}';font-style:{style};font-weight:{weight};font-display:block;"
+            f"src:url(data:font/woff2;base64,{b64}) format('woff2');unicode-range:{urange}}}")
+
+
+def read(p):
+    return (WEB / p).read_text(encoding="utf-8")
 
 
 def main():
-    fonts = (font_face("inter-cyr.woff2", "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116")
-             + font_face("inter-lat.woff2", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,"
-                         "U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"))
+    src = sorted((WEB / "src").glob("[0-9][0-9]-*.js"))
+    report = WEB / "src" / "24-report.js"
+    app = "\n;\n".join(f"// ── {p.name} ──\n" + p.read_text(encoding="utf-8") for p in src if p != report)
+    words = [w.strip() for w in read("data/ru_freq.txt").splitlines() if w.strip()]
     parts = {
-        "FONT_CSS": fonts,
-        "CSS": (WEB / "style.css").read_text(encoding="utf-8"),
-        "VENDOR": (WEB / "vendor" / "html-to-image.js").read_text(encoding="utf-8"),
-        "REPORT": (WEB / "report.js").read_text(encoding="utf-8"),
-        "APP": (WEB / "app.js").read_text(encoding="utf-8"),
+        "FONT_CSS": "".join(font_face(*f) for f in FONTS),
+        "CSS": read("style.css"),
+        "FRAME_CSS": read("css/frames.css"),
+        "APP_CSS": read("css/app.css"),
+        "VENDOR": read("vendor/html-to-image.js"),
+        "REPORT": report.read_text(encoding="utf-8"),
+        "RU_FREQ": json.dumps("\n".join(words), ensure_ascii=False),
+        "APP": app,
     }
-    html = (WEB / "template.html").read_text(encoding="utf-8")
+    html = read("template.html")
     for key, value in parts.items():
-        assert "</script" not in value.lower() or key in ("FONT_CSS", "CSS"), key
+        assert "</script" not in value.lower() or key.endswith("CSS"), key
+        assert "{{" + key + "}}" in html, key
         html = html.replace("{{" + key + "}}", value)
     OUT.write_text(html, encoding="utf-8")
     print(f"{OUT} — {OUT.stat().st_size // 1024} КБ")
