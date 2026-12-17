@@ -2,9 +2,12 @@
 result.json
 ChatExport_*/
 *.html
+!between-us.html
+!web/template.html
 *.csv
 *.pdf
 *.png
+*.zip
 квадраты/
 demo*.json
 __pycache__/

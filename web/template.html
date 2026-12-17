@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<!-- Страница не может ничего отправить в интернет: браузеру запрещены любые сетевые запросы. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>между нами — итоги года в Telegram</title>
+<style id="fontcss">{{FONT_CSS}}</style>
+<style id="css">{{CSS}}</style>
+</head>
+<body>
+<div id="app">
+<div class="app">
+  <div class="hero">
+    <section class="panel">
+      <h1>между<br>нами</h1>
+      <p class="lead">Итоги года по вашей переписке в Telegram: кто писал первым, сколько раз «люблю», час-пик, милые словечки, смех и ещё 20 карточек.</p>
+      <div class="safe"><span class="sw" style="--c:var(--c0)"></span><div><b>Всё остаётся на твоём компьютере.</b>
+        Файл читается прямо в браузере и никуда не отправляется — странице вообще запрещено выходить в интернет.
+        Чтобы убедиться, можно выключить Wi-Fi перед тем, как открыть файл.</div></div>
+      <details class="more" style="margin-top:22px">
+        <summary>Как выгрузить чат из Telegram</summary>
+        <ol class="steps" style="margin-top:12px">
+          <li>Нужен <b>Telegram Desktop</b> для компьютера (Windows, macOS или Linux) — с телефона выгрузить нельзя.</li>
+          <li>Открой нужный чат → нажми <b>⋮</b> в правом верхнем углу → <b>«Экспорт истории чата»</b>.</li>
+          <li>Сними галочки с фото, видео, голосовых и файлов — для статистики они не нужны, а экспорт пойдёт в разы быстрее.</li>
+          <li>Внизу окна выбери формат <b>«Машиночитаемый JSON»</b> и нажми <b>«Экспортировать»</b>.</li>
+          <li>Когда закончится, нажми <b>«Показать»</b> — в папке будет файл <b>result.json</b>. Его и перетащи сюда.</li>
+        </ol>
+      </details>
+    </section>
+    <section class="panel">
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Выбрать файл result.json">
+        <b>Перетащи сюда result.json</b>
+        <span>или нажми, чтобы выбрать файл</span>
+        <input id="file" type="file" accept=".json,application/json">
+      </div>
+      <div id="status" class="status" role="status"></div>
+    </section>
+  </div>
+
+  <section id="setup" class="panel" style="margin-top:20px" hidden>
+    <h3>Настройки</h3>
+    <div class="form">
+      <div class="field" id="chatField"><label for="chat">Чат</label><select id="chat"></select></div>
+      <div class="field"><label for="period">Период</label><select id="period"></select></div>
+      <div class="field"><label for="me">Кто ты</label><select id="me"></select><small>Будешь первой и синей, как на карточках.</small></div>
+      <div class="field wide"><label>Как подписать участников</label><div class="names" id="names"></div></div>
+      <div class="field"><label for="title">Заголовок карточек</label><input id="title" placeholder="по умолчанию «имя + имя»"></div>
+      <div class="field"><label for="final">Фраза на последней карточке</label><input id="final" value="я тебя люблю люблю люблю"></div>
+      <div class="field wide"><label for="ignore">Не учитывать слова</label><textarea id="ignore" placeholder="через запятую: привет, пока, хорошо"></textarea>
+        <small>Эти слова не попадут в «слово года», топы и фразочки. Предлоги, местоимения и слова-паразиты убираются сами.</small></div>
+    </div>
+    <details class="more">
+      <summary>Ещё настройки</summary>
+      <div class="form" style="margin-top:14px">
+        <div class="field"><label for="dayStart">День начинается в</label><select id="dayStart">
+          <option value="0">00:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5" selected>05:00</option><option value="6">06:00</option></select>
+          <small>Переписка в 2 ночи считается вчерашним днём.</small></div>
+        <div class="field"><label for="metric">«Кто больше писал за день» — по</label><select id="metric"><option value="messages">сообщениям</option><option value="words">словам</option></select></div>
+        <div class="field"><label for="gap">Новый разговор после паузы, минут</label><input id="gap" type="number" min="1" value="30"></div>
+        <div class="field wide"><label for="fillers">Свой список слов-паразитов</label><textarea id="fillers" placeholder="пусто — встроенный список: ну, типа, короче, как бы, вообще, блин, просто, вот…"></textarea></div>
+        <div class="field"><label><input id="keepStop" type="checkbox"> оставить служебные слова в топе</label></div>
+      </div>
+    </details>
+    <div class="actions" style="margin-top:22px"><button id="build" class="btn">Построить итоги →</button></div>
+  </section>
+</div>
+<div id="toolbar" class="toolbar" hidden>
+  <button class="btn" id="tSquares">Квадраты для Threads (PNG / PDF)</button>
+  <button class="btn ghost" id="tHtml">Сохранить дашборд (.html)</button>
+  <button class="btn ghost" id="tCsv">Таблица по дням (.csv)</button>
+  <span class="sp"></span>
+  <button class="btn ghost" id="tSetup">↑ Настройки</button>
+</div>
+<div id="report"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+<div id="busy" class="busy" hidden></div>
+<script>
+try { new RegExp('(?<=a)\\p{Extended_Pictographic}', 'u'); } catch (e) {
+  document.getElementById('status').textContent = 'Браузер устарел, и итоги не посчитаются. Открой этот файл в свежем Chrome, Edge, Firefox или Safari (16.4 и новее).';
+  document.getElementById('status').className = 'status err';
+}
+</script>
+<script>{{VENDOR}}</script>
+<script id="reportjs">{{REPORT}}</script>
+<script>{{APP}}</script>
+</body>
+</html>
