@@ -142,8 +142,10 @@ body.squares{--page:#E8E3D6;--paper:#F4F0E6;--ink:#111;--ink2:#55524B;--rule:#11
 body.squares #app,body.squares #tip{display:none}
 body.squares #sq{display:block;padding:24px 0}
 .sqbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;padding:12px;background:var(--page)}
-.stage{width:1080px;height:1080px;position:relative;overflow:hidden;background:var(--paper);margin:0 auto 24px}
-.stage .card{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;transform-origin:0 0;padding:44px 48px 40px}
+.sqw{width:min(1080px,calc(100vw - 24px));aspect-ratio:1/1;position:relative;overflow:hidden;
+  background:var(--paper);margin:0 auto 24px}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--paper)}
+.stage .card{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;margin:0;padding:44px 48px 40px}
 .stage .dot:hover{outline:none}
 .stage .wl li:nth-child(n+9),.stage .cols .wl li:nth-child(n+6){display:none}
 @media print{
@@ -151,7 +153,7 @@ body.squares #sq{display:block;padding:24px 0}
   body.squares{background:var(--paper)}
   body.squares #sq{padding:0}
   .sqbar{display:none}
-  .stage{margin:0;break-after:page;page-break-after:always}
+  .sqw{width:1080px;height:1080px;margin:0;break-after:page;page-break-after:always}
 }
 
 /* ── приложение: загрузка файла и настройки ── */
@@ -298,9 +300,31 @@ try { new RegExp('(?<=a)\\p{Extended_Pictographic}', 'u'); } catch (e) {
     b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = text; b.onclick = onclick; return b;
   }
 
-  // Каждая карточка → квадрат 1080×1080: подбираем ширину, при которой карточка крупнее всего влезает.
+  // Каждая карточка → квадрат. Карточка верстается в натуральную величину (без transform внутри),
+  // квадрат подгоняется под неё, а уже готовый квадрат масштабируется под ширину окна или страницы PDF.
+  function fit(st) {
+    const cl = st.querySelector('.card'); let best = null;
+    st.style.transform = 'none'; st.style.width = st.style.height = '4000px';
+    for (const w of [480, 540, 600, 680, 760, 860, 980]) {
+      cl.style.width = w + 'px';
+      const r = cl.getBoundingClientRect();
+      const ww = Math.ceil(Math.max(r.width, cl.scrollWidth)), h = Math.ceil(Math.max(r.height, cl.scrollHeight));
+      const D = Math.max(ww, h);
+      if (!best || D < best.D) best = { w, ww, h, D };
+    }
+    cl.style.width = best.w + 'px';
+    cl.style.left = Math.round((best.D - best.ww) / 2) + 'px';
+    cl.style.top = Math.round((best.D - best.h) / 2) + 'px';
+    st.style.width = st.style.height = best.D + 'px';
+    st.dataset.d = best.D;
+  }
+  function rescale(size) {
+    document.querySelectorAll('#sq .sqw').forEach(wr => {
+      const st = wr.firstElementChild, s = size || wr.clientWidth;
+      st.style.transform = `scale(${s / +st.dataset.d})`;
+    });
+  }
   window.squares = function (print) {
-    const S = 1080;
     let host = document.getElementById('sq');
     if (!host) { host = document.createElement('div'); host.id = 'sq'; document.body.append(host); }
     host.innerHTML = '';
@@ -310,23 +334,20 @@ try { new RegExp('(?<=a)\\p{Extended_Pictographic}', 'u'); } catch (e) {
     bar.append(button('← Назад к дашборду', 'ghost', window.unsquares));
     host.append(bar);
     document.querySelectorAll('.wrap .card').forEach(c => {
+      const wr = document.createElement('div'); wr.className = 'sqw';
       const st = document.createElement('div'); st.className = 'stage';
-      const cl = c.cloneNode(true); cl.classList.remove('wide'); st.append(cl); host.append(st);
+      const cl = c.cloneNode(true); cl.classList.remove('wide'); cl.removeAttribute('style');
+      st.append(cl); wr.append(st); host.append(wr);
     });
     document.body.classList.add('squares'); window.scrollTo(0, 0);
-    host.querySelectorAll('.stage').forEach(st => {
-      const cl = st.querySelector('.card'); let best = null; cl.style.transform = 'none';
-      for (const w of [480, 540, 600, 680, 760, 860, 980]) {
-        cl.style.width = w + 'px'; const h = cl.offsetHeight; const sc = Math.min(S / w, S / h);
-        if (!best || sc > best.sc + 1e-3) best = { w, h, sc };
-      }
-      cl.style.width = best.w + 'px';
-      const x = (S - best.w * best.sc) / 2, y = (S - best.h * best.sc) / 2;
-      cl.style.transform = `translate(${x}px,${y}px) scale(${best.sc})`;
-    });
+    host.querySelectorAll('.stage').forEach(fit);
+    rescale();
     if (print) setTimeout(() => window.print(), 300);
     return host.querySelectorAll('.stage').length;
   };
+  addEventListener('resize', () => { if (document.body.classList.contains('squares')) rescale(); });
+  addEventListener('beforeprint', () => { if (document.body.classList.contains('squares')) rescale(1080); });
+  addEventListener('afterprint', () => { if (document.body.classList.contains('squares')) rescale(); });
   window.unsquares = function () {
     document.body.classList.remove('squares');
     const host = document.getElementById('sq'); if (host) host.innerHTML = '';
@@ -1304,13 +1325,20 @@ window.exportPNG = async function () {
   if (!window.htmlToImage) { alert('Картинки не поддерживаются в этом браузере — сохрани PDF.'); return; }
   const stages = [...document.querySelectorAll('#sq .stage')];
   if (!stages.length) return;
-  const files = [], opts = { pixelRatio: 2, width: 1080, height: 1080, backgroundColor: '#F4F0E6', cacheBust: false };
+  const OUT = 2160, files = [];
+  // квадрат рисуется в натуральную величину (без масштаба), а разрешение 2160×2160 даёт pixelRatio
+  const optsFor = st => {
+    const D = +st.dataset.d;
+    return { width: D, height: D, pixelRatio: OUT / D, canvasWidth: D, canvasHeight: D,
+      backgroundColor: '#F4F0E6', cacheBust: false, style: { transform: 'none', left: '0', top: '0' } };
+  };
   try {
     busy('Готовлю картинки…'); await nextFrame();
-    opts.fontEmbedCSS = await htmlToImage.getFontEmbedCSS(stages[0]);
+    const fontEmbedCSS = await htmlToImage.getFontEmbedCSS(stages[0]);
+    await htmlToImage.toBlob(stages[0], { ...optsFor(stages[0]), fontEmbedCSS });  // прогрев: Safari иногда теряет шрифт в первой картинке
     for (let i = 0; i < stages.length; i++) {
       busy(`Рисую картинку ${i + 1} из ${stages.length}…`); await nextFrame();
-      const blob = await htmlToImage.toBlob(stages[i], opts);
+      const blob = await htmlToImage.toBlob(stages[i], { ...optsFor(stages[i]), fontEmbedCSS });
       files.push({ name: `${pad(i + 1)}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
     }
     download(makeZip(files), reportFileName('zip'));

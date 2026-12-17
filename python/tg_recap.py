@@ -798,15 +798,17 @@ details summary{cursor:pointer;font-weight:800;font-size:18px;letter-spacing:-.0
   padding:11px 18px;cursor:pointer;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-#sq{display:none}
+body:not(.squares) #sq{display:none}
 body.squares{--page:#E8E3D6;--paper:#F4F0E6;--ink:#111;--ink2:#55524B;--rule:#111;--grid:#D9D3C4;
   --c0:#2B3BE6;--c1:#FF4A1C;--c2:#1C8A5A;--c3:#C98A00;--c4:#8A3FD1;--c5:#6B6B6B;--tie:#B8B2A3;
   background:var(--page);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body.squares .wrap,body.squares #tip{display:none}
+body.squares #app,body.squares #tip{display:none}
 body.squares #sq{display:block;padding:24px 0}
 .sqbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;padding:12px;background:var(--page)}
-.stage{width:1080px;height:1080px;position:relative;overflow:hidden;background:var(--paper);margin:0 auto 24px}
-.stage .card{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;transform-origin:0 0;padding:44px 48px 40px}
+.sqw{width:min(1080px,calc(100vw - 24px));aspect-ratio:1/1;position:relative;overflow:hidden;
+  background:var(--paper);margin:0 auto 24px}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--paper)}
+.stage .card{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;margin:0;padding:44px 48px 40px}
 .stage .dot:hover{outline:none}
 .stage .wl li:nth-child(n+9),.stage .cols .wl li:nth-child(n+6){display:none}
 @media print{
@@ -814,41 +816,87 @@ body.squares #sq{display:block;padding:24px 0}
   body.squares{background:var(--paper)}
   body.squares #sq{padding:0}
   .sqbar{display:none}
-  .stage{margin:0;break-after:page;page-break-after:always}
+  .sqw{width:1080px;height:1080px;margin:0;break-after:page;page-break-after:always}
 }
 """
 
 JS = r"""
-const tip=document.getElementById('tip');
-function show(e){const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
- tip.textContent=t.dataset.tip;tip.style.opacity=1;
- const r=tip.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;
- if(x+r.width>innerWidth-8)x=e.clientX-r.width-14; if(y+r.height>innerHeight-8)y=e.clientY-r.height-14;
- tip.style.left=x+'px';tip.style.top=y+'px'}
-document.addEventListener('mousemove',show);document.addEventListener('click',show);
-document.addEventListener('scroll',()=>tip.style.opacity=0,{passive:true});
+// Общий код отчёта: подсказки при наведении и квадратные карточки.
+// Вшивается и в страницу-приложение, и в сохранённый дашборд (.html).
+(function () {
+  'use strict';
+  const tip = document.getElementById('tip');
+  function show(e) {
+    const t = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!t) { tip.style.opacity = 0; return; }
+    tip.textContent = t.dataset.tip; tip.style.opacity = 1;
+    const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14;
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  document.addEventListener('mousemove', show);
+  document.addEventListener('click', show);
+  document.addEventListener('scroll', () => { tip.style.opacity = 0; }, { passive: true });
 
-// Каждая карточка → квадрат 1080×1080: подбираем ширину, при которой карточка крупнее всего влезает в квадрат.
-function squares(print){
-  const S=1080;let host=document.getElementById('sq');
-  if(!host.dataset.built){
-    document.querySelectorAll('.wrap .card').forEach(c=>{
-      const st=document.createElement('div');st.className='stage';
-      const cl=c.cloneNode(true);cl.classList.remove('wide');st.append(cl);host.append(st)});
-    host.dataset.built=1}
-  document.body.classList.add('squares');window.scrollTo(0,0);
-  host.querySelectorAll('.stage').forEach(st=>{
-    const cl=st.querySelector('.card');let best=null;cl.style.transform='none';
-    for(const w of [480,540,600,680,760,860,980]){
-      cl.style.width=w+'px';const h=cl.offsetHeight;const sc=Math.min(S/w,S/h);
-      if(!best||sc>best.sc+1e-3)best={w,h,sc}}
-    cl.style.width=best.w+'px';
-    const x=(S-best.w*best.sc)/2,y=(S-best.h*best.sc)/2;
-    cl.style.transform=`translate(${x}px,${y}px) scale(${best.sc})`});
-  if(print)setTimeout(()=>window.print(),300);
-  return host.querySelectorAll('.stage').length}
-function unsquares(){document.body.classList.remove('squares');history.replaceState(null,'',location.pathname)}
-if(location.hash==='#squares')document.fonts.ready.then(()=>squares(false));
+  function button(text, cls, onclick) {
+    const b = document.createElement('button');
+    b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = text; b.onclick = onclick; return b;
+  }
+
+  // Каждая карточка → квадрат. Карточка верстается в натуральную величину (без transform внутри),
+  // квадрат подгоняется под неё, а уже готовый квадрат масштабируется под ширину окна или страницы PDF.
+  function fit(st) {
+    const cl = st.querySelector('.card'); let best = null;
+    st.style.transform = 'none'; st.style.width = st.style.height = '4000px';
+    for (const w of [480, 540, 600, 680, 760, 860, 980]) {
+      cl.style.width = w + 'px';
+      const r = cl.getBoundingClientRect();
+      const ww = Math.ceil(Math.max(r.width, cl.scrollWidth)), h = Math.ceil(Math.max(r.height, cl.scrollHeight));
+      const D = Math.max(ww, h);
+      if (!best || D < best.D) best = { w, ww, h, D };
+    }
+    cl.style.width = best.w + 'px';
+    cl.style.left = Math.round((best.D - best.ww) / 2) + 'px';
+    cl.style.top = Math.round((best.D - best.h) / 2) + 'px';
+    st.style.width = st.style.height = best.D + 'px';
+    st.dataset.d = best.D;
+  }
+  function rescale(size) {
+    document.querySelectorAll('#sq .sqw').forEach(wr => {
+      const st = wr.firstElementChild, s = size || wr.clientWidth;
+      st.style.transform = `scale(${s / +st.dataset.d})`;
+    });
+  }
+  window.squares = function (print) {
+    let host = document.getElementById('sq');
+    if (!host) { host = document.createElement('div'); host.id = 'sq'; document.body.append(host); }
+    host.innerHTML = '';
+    const bar = document.createElement('div'); bar.className = 'sqbar';
+    if (window.exportPNG) bar.append(button('Скачать PNG-картинки (zip)', '', () => window.exportPNG()));
+    bar.append(button('Сохранить PDF', window.exportPNG ? 'ghost' : '', () => window.print()));
+    bar.append(button('← Назад к дашборду', 'ghost', window.unsquares));
+    host.append(bar);
+    document.querySelectorAll('.wrap .card').forEach(c => {
+      const wr = document.createElement('div'); wr.className = 'sqw';
+      const st = document.createElement('div'); st.className = 'stage';
+      const cl = c.cloneNode(true); cl.classList.remove('wide'); cl.removeAttribute('style');
+      st.append(cl); wr.append(st); host.append(wr);
+    });
+    document.body.classList.add('squares'); window.scrollTo(0, 0);
+    host.querySelectorAll('.stage').forEach(fit);
+    rescale();
+    if (print) setTimeout(() => window.print(), 300);
+    return host.querySelectorAll('.stage').length;
+  };
+  addEventListener('resize', () => { if (document.body.classList.contains('squares')) rescale(); });
+  addEventListener('beforeprint', () => { if (document.body.classList.contains('squares')) rescale(1080); });
+  addEventListener('afterprint', () => { if (document.body.classList.contains('squares')) rescale(); });
+  window.unsquares = function () {
+    document.body.classList.remove('squares');
+    const host = document.getElementById('sq'); if (host) host.innerHTML = '';
+  };
+})();
 """
 
 
@@ -1483,17 +1531,14 @@ class Dash:
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>{CSS}</style></head>
-<body><div class="wrap">
+<body><div id="app"><div class="wrap">
 <header class="top"><h1>{esc(self.title)}<br>итоги {self.year_lbl}</h1>
 <div><p>{fmt(S['total'])} сообщений с {fdate(S['start'], True)} по {fdate(S['end'], True)}. Репосты ({fmt(S['total_fwd'])}) исключены из статистики.
 Наведи на точки и столбики — покажутся подробности.</p>
-<div class="actions"><button class="btn" onclick="document.fonts.ready.then(()=>squares(true))">Квадраты в PDF для Threads</button>
-<button class="btn ghost" onclick="document.fonts.ready.then(()=>squares(false))">Посмотреть квадраты</button></div></div></header>
+<div class="actions"><button class="btn" onclick="document.fonts.ready.then(()=>squares(false))">Квадраты для Threads</button></div></div></header>
 <main class="grid">{''.join(parts)}</main>
 {self.day_table()}
-</div><div id="sq"><div class="sqbar"><button class="btn" onclick="window.print()">Сохранить PDF</button>
-<button class="btn ghost" onclick="unsquares()">← Назад к дашборду</button></div></div>
-<div id="tip" role="tooltip"></div><script>{JS}</script></body></html>"""
+</div></div><div id="tip" role="tooltip"></div><script>{JS}</script></body></html>"""
 
 
 def export_squares(html_path: Path, out_dir: Path, scale: float, browser_path: str | None):
@@ -1521,8 +1566,9 @@ def export_squares(html_path: Path, out_dir: Path, scale: float, browser_path: s
         page.goto(html_path.resolve().as_uri(), wait_until="networkidle")
         page.evaluate("document.fonts.ready.then(() => true)")
         n = page.evaluate("squares(false)")
+        page.add_style_tag(content=".sqbar{display:none!important}")
         page.wait_for_timeout(200)
-        for i, st in enumerate(page.query_selector_all(".stage"), 1):
+        for i, st in enumerate(page.query_selector_all(".sqw"), 1):
             st.screenshot(path=str(out_dir / f"{i:02d}.png"))
         page.pdf(path=str(out_dir / "itogi.pdf"), width="1080px", height="1080px", print_background=True,
                  prefer_css_page_size=True)
