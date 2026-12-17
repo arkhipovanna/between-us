@@ -14,6 +14,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const count = (s, re) => { re.lastIndex = 0; const m = s.match(re); return m ? m.length : 0; };
 const DAY = 86400000, HOUR = 3600000;
 const sum = a => a.reduce((x, y) => x + y, 0);
+// Максимум без Math.max(...a): спред сотен тысяч элементов переполняет стек вызовов.
+const maxOf = (a, init = -Infinity) => { let m = init; for (const v of a) if (v > m) m = v; return m; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function plural(n, f) {
