@@ -21,9 +21,31 @@
     b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = text; b.onclick = onclick; return b;
   }
 
-  // Каждая карточка → квадрат 1080×1080: подбираем ширину, при которой карточка крупнее всего влезает.
+  // Каждая карточка → квадрат. Карточка верстается в натуральную величину (без transform внутри),
+  // квадрат подгоняется под неё, а уже готовый квадрат масштабируется под ширину окна или страницы PDF.
+  function fit(st) {
+    const cl = st.querySelector('.card'); let best = null;
+    st.style.transform = 'none'; st.style.width = st.style.height = '4000px';
+    for (const w of [480, 540, 600, 680, 760, 860, 980]) {
+      cl.style.width = w + 'px';
+      const r = cl.getBoundingClientRect();
+      const ww = Math.ceil(Math.max(r.width, cl.scrollWidth)), h = Math.ceil(Math.max(r.height, cl.scrollHeight));
+      const D = Math.max(ww, h);
+      if (!best || D < best.D) best = { w, ww, h, D };
+    }
+    cl.style.width = best.w + 'px';
+    cl.style.left = Math.round((best.D - best.ww) / 2) + 'px';
+    cl.style.top = Math.round((best.D - best.h) / 2) + 'px';
+    st.style.width = st.style.height = best.D + 'px';
+    st.dataset.d = best.D;
+  }
+  function rescale(size) {
+    document.querySelectorAll('#sq .sqw').forEach(wr => {
+      const st = wr.firstElementChild, s = size || wr.clientWidth;
+      st.style.transform = `scale(${s / +st.dataset.d})`;
+    });
+  }
   window.squares = function (print) {
-    const S = 1080;
     let host = document.getElementById('sq');
     if (!host) { host = document.createElement('div'); host.id = 'sq'; document.body.append(host); }
     host.innerHTML = '';
@@ -33,23 +55,20 @@
     bar.append(button('← Назад к дашборду', 'ghost', window.unsquares));
     host.append(bar);
     document.querySelectorAll('.wrap .card').forEach(c => {
+      const wr = document.createElement('div'); wr.className = 'sqw';
       const st = document.createElement('div'); st.className = 'stage';
-      const cl = c.cloneNode(true); cl.classList.remove('wide'); st.append(cl); host.append(st);
+      const cl = c.cloneNode(true); cl.classList.remove('wide'); cl.removeAttribute('style');
+      st.append(cl); wr.append(st); host.append(wr);
     });
     document.body.classList.add('squares'); window.scrollTo(0, 0);
-    host.querySelectorAll('.stage').forEach(st => {
-      const cl = st.querySelector('.card'); let best = null; cl.style.transform = 'none';
-      for (const w of [480, 540, 600, 680, 760, 860, 980]) {
-        cl.style.width = w + 'px'; const h = cl.offsetHeight; const sc = Math.min(S / w, S / h);
-        if (!best || sc > best.sc + 1e-3) best = { w, h, sc };
-      }
-      cl.style.width = best.w + 'px';
-      const x = (S - best.w * best.sc) / 2, y = (S - best.h * best.sc) / 2;
-      cl.style.transform = `translate(${x}px,${y}px) scale(${best.sc})`;
-    });
+    host.querySelectorAll('.stage').forEach(fit);
+    rescale();
     if (print) setTimeout(() => window.print(), 300);
     return host.querySelectorAll('.stage').length;
   };
+  addEventListener('resize', () => { if (document.body.classList.contains('squares')) rescale(); });
+  addEventListener('beforeprint', () => { if (document.body.classList.contains('squares')) rescale(1080); });
+  addEventListener('afterprint', () => { if (document.body.classList.contains('squares')) rescale(); });
   window.unsquares = function () {
     document.body.classList.remove('squares');
     const host = document.getElementById('sq'); if (host) host.innerHTML = '';

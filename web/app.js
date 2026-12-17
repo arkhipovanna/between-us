@@ -969,13 +969,20 @@ window.exportPNG = async function () {
   if (!window.htmlToImage) { alert('Картинки не поддерживаются в этом браузере — сохрани PDF.'); return; }
   const stages = [...document.querySelectorAll('#sq .stage')];
   if (!stages.length) return;
-  const files = [], opts = { pixelRatio: 2, width: 1080, height: 1080, backgroundColor: '#F4F0E6', cacheBust: false };
+  const OUT = 2160, files = [];
+  // квадрат рисуется в натуральную величину (без масштаба), а разрешение 2160×2160 даёт pixelRatio
+  const optsFor = st => {
+    const D = +st.dataset.d;
+    return { width: D, height: D, pixelRatio: OUT / D, canvasWidth: D, canvasHeight: D,
+      backgroundColor: '#F4F0E6', cacheBust: false, style: { transform: 'none', left: '0', top: '0' } };
+  };
   try {
     busy('Готовлю картинки…'); await nextFrame();
-    opts.fontEmbedCSS = await htmlToImage.getFontEmbedCSS(stages[0]);
+    const fontEmbedCSS = await htmlToImage.getFontEmbedCSS(stages[0]);
+    await htmlToImage.toBlob(stages[0], { ...optsFor(stages[0]), fontEmbedCSS });  // прогрев: Safari иногда теряет шрифт в первой картинке
     for (let i = 0; i < stages.length; i++) {
       busy(`Рисую картинку ${i + 1} из ${stages.length}…`); await nextFrame();
-      const blob = await htmlToImage.toBlob(stages[i], opts);
+      const blob = await htmlToImage.toBlob(stages[i], { ...optsFor(stages[i]), fontEmbedCSS });
       files.push({ name: `${pad(i + 1)}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
     }
     download(makeZip(files), reportFileName('zip'));

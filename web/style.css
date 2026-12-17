@@ -133,8 +133,10 @@ body.squares{--page:#E8E3D6;--paper:#F4F0E6;--ink:#111;--ink2:#55524B;--rule:#11
 body.squares #app,body.squares #tip{display:none}
 body.squares #sq{display:block;padding:24px 0}
 .sqbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;padding:12px;background:var(--page)}
-.stage{width:1080px;height:1080px;position:relative;overflow:hidden;background:var(--paper);margin:0 auto 24px}
-.stage .card{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;transform-origin:0 0;padding:44px 48px 40px}
+.sqw{width:min(1080px,calc(100vw - 24px));aspect-ratio:1/1;position:relative;overflow:hidden;
+  background:var(--paper);margin:0 auto 24px}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--paper)}
+.stage .card{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;margin:0;padding:44px 48px 40px}
 .stage .dot:hover{outline:none}
 .stage .wl li:nth-child(n+9),.stage .cols .wl li:nth-child(n+6){display:none}
 @media print{
@@ -142,7 +144,7 @@ body.squares #sq{display:block;padding:24px 0}
   body.squares{background:var(--paper)}
   body.squares #sq{padding:0}
   .sqbar{display:none}
-  .stage{margin:0;break-after:page;page-break-after:always}
+  .sqw{width:1080px;height:1080px;margin:0;break-after:page;page-break-after:always}
 }
 
 /* ── приложение: загрузка файла и настройки ── */
