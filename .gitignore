@@ -1,0 +1,12 @@
+# личная переписка и результаты не должны попасть в репозиторий
+result.json
+ChatExport_*/
+*.html
+*.csv
+*.pdf
+*.png
+квадраты/
+demo*.json
+__pycache__/
+.venv/
+venv/
