@@ -1601,9 +1601,8 @@ class Dash:
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(self.title)} — итоги {self.year_lbl}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<style>{CSS}</style></head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<style>{local_font_css()}{CSS}</style></head>
 <body><div id="app"><div class="wrap">
 <header class="top"><h1>{esc(self.title)}<br>итоги {self.year_lbl}</h1>
 <div><p>{fmt(S['total'])} сообщений с {fdate(S['start'], True)} по {fdate(S['end'], True)}. Репосты ({fmt(S['total_fwd'])}) исключены из статистики.
@@ -1612,6 +1611,21 @@ class Dash:
 <main class="grid">{''.join(parts)}</main>
 {self.day_table()}
 </div></div><div id="tip" role="tooltip"></div><script>{JS}</script></body></html>"""
+
+
+def local_font_css() -> str:
+    """Шрифты встраиваются в отчёт из web/fonts (base64). Без интернета и без Google Fonts:
+    если папки нет — используются системные шрифты."""
+    import base64
+    fonts = Path(__file__).resolve().parent.parent / "web" / "fonts"
+    out = []
+    for family, file, weight in (("Inter Tight", "inter-cyr.woff2", "400 900"), ("Inter Tight", "inter-lat.woff2", "400 900"),
+                                 ("JetBrains Mono", "jbmono-cyr.woff2", "400 800"), ("JetBrains Mono", "jbmono-lat.woff2", "400 800")):
+        f = fonts / file
+        if f.exists():
+            b64 = base64.b64encode(f.read_bytes()).decode()
+            out.append(f"@font-face{{font-family:'{family}';font-weight:{weight};font-display:block;src:url(data:font/woff2;base64,{b64}) format('woff2')}}")
+    return "".join(out)
 
 
 def export_squares(html_path: Path, out_dir: Path, scale: float, browser_path: str | None):
