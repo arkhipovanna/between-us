@@ -1,5 +1,7 @@
 // ═══════════════════════════ Вкладки v2.1 ═══════════════════════════
 const an2 = (M, s) => esc((M.allNames && M.allNames[s]) || M.names[s] || s);
+// имя с аватаркой (в обезличенном виде цвет остаётся, буква — из подписи)
+const anA = (M, s) => `<span class="wa">${avatar((M.allNames && M.allNames[s]) || M.names[s] || s, (Imp.S.people.get(s) ? [...Imp.S.people.get(s).ids].sort()[0] : s), 24)}${an2(M, s)}</span>`;
 const nd = v => (v === NO_DATA ? `<span class="nd">${NO_DATA}</span>` : typeof v === 'number' ? fmt(v) : esc(v));
 const dIso = t => new Date(t).toISOString().slice(0, 10);
 
@@ -41,7 +43,7 @@ Object.assign(VIEWS, {
     const M = state.M, g = M.soc.group, I = M.soc.inter;
     const mode = this._calMode || 'leader';
     let html = block(`Все участники: ${g.people}`, rowsTable(['Участник', 'Сообщений', 'Доля', 'Слов', 'Активных дней', 'Начал(а) разговоров', 'Медиа', 'Голосовые', 'Ночью', 'Вопросов', 'Смех', 'Ответил(а)', 'Ответили', 'Реакций получил(а)', ''],
-      g.list.map(p => [`${an2(M, p.sid)}`, fmt(p.msgs), pct(p.share), fmt(p.words), fmt(p.activeDays), fmt(p.starts), fmt(p.media), fmt(p.voice), fmt(p.night), fmt(p.q), fmt(p.laugh), I.has.reply ? fmt(p.repliesGave) : NO_DATA, I.has.reply ? fmt(p.repliesGot) : NO_DATA, I.has.react ? fmt(p.reactGot) : NO_DATA,
+      g.list.map(p => [anA(M, p.sid), fmt(p.msgs), pct(p.share), fmt(p.words), fmt(p.activeDays), fmt(p.starts), fmt(p.media), fmt(p.voice), fmt(p.night), fmt(p.q), fmt(p.laugh), I.has.reply ? fmt(p.repliesGave) : NO_DATA, I.has.reply ? fmt(p.repliesGot) : NO_DATA, I.has.react ? fmt(p.reactGot) : NO_DATA,
         Imp.S.people.me() && p.sid !== Imp.S.people.me().pid && convsWith(Imp.S, p.sid).length ? `<button class="lnk" data-open="${p.sid}">личный Wrapped →</button>` : ''])),
       'Расчёты — по всем участникам, без ограничения. В кадрах-диаграммах показаны самые активные.');
     if (I.edges.length) {
@@ -91,7 +93,7 @@ Object.assign(VIEWS, {
     let html = block('Ваша социальная вселенная', rowsTable(['', ''], [['Людей', fmt(u.people)], ['Переписок', `${fmt(u.convN)} (личных ${u.convTypes.personal}, групповых ${u.convTypes.group})`], ['Сообщений', fmt(u.total)], ['Ваших сообщений', fmt(u.myMsgs)],
       ['Мессенджеры', u.plats.most().map(([p, n]) => `${PLATFORMS[p].name}: ${fmt(n)}`).join(' · ')]]), 'Переписки не склеиваются в «общий чат»: каждая считается отдельно.');
     html += block('Люди', rowsTable(['Человек', 'Личные: вы', 'Личные: вам', 'Ваша доля', 'В группах', 'Переписок', 'Мессенджеры', 'Активных дней', 'С', 'По', ''],
-      u.list.slice(0, 300).map(p => [an2(M, p.pid), fmt(p.mine), fmt(p.theirs), p.myShare == null ? '—' : pct(p.myShare), fmt(p.groupMsgs), fmt(p.convN), [...p.plats].map(x => PLATFORMS[x].short).join(', '), fmt(p.activeDays), dIso(p.first), dIso(p.last),
+      u.list.slice(0, 300).map(p => [anA(M, p.pid), fmt(p.mine), fmt(p.theirs), p.myShare == null ? '—' : pct(p.myShare), fmt(p.groupMsgs), fmt(p.convN), [...p.plats].map(x => PLATFORMS[x].short).join(', '), fmt(p.activeDays), dIso(p.first), dIso(p.last),
         convsWith(Imp.S, p.pid).length ? `<button class="lnk" data-open="${p.pid}">открыть Wrapped →</button>` : ''])),
       'Это количество сообщений, а не оценка близости. «Лучшего друга» программа не выбирает.');
     html += block('Круг общения по годам', rowsTable(['Год', 'Людей (≥5 сообщений)', 'Новых', 'Больше всего сообщений с'], u.circle.map(c => [c.y, fmt(c.people), fmt(c.newPeople), c.top ? an2(M, c.top) : '—'])));

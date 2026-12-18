@@ -669,11 +669,9 @@ body:not(.printing) #printdeck{display:none}
 .sug em{opacity:.7;font-style:normal;font-size:.9em}
 .idk{display:inline-flex;align-items:center;gap:4px;font-size:.85em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:8px;padding:1px 6px;margin:2px;max-width:100%;overflow-wrap:anywhere}
 .idk .x{border:0;background:none;cursor:pointer;font:inherit;padding:0 2px;opacity:.6}
-.tbl td input{max-width:14em;font:inherit;padding:4px 6px}
-.tbl td select{max-width:14em}
 tr.off{opacity:.5}
 .tbl .err{color:#C62828;font-size:.85em}
-.tbl .note,.tbl .ask{font-size:.82em;max-width:34em}
+.tbl .note,.tbl .ask{font-size:.82em;white-space:normal}
 .tbl .acts{white-space:nowrap}
 .sus{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .sus q{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
@@ -689,6 +687,81 @@ tr.off{opacity:.5}
 .mx td{text-align:center;background:color-mix(in srgb,#2745EF calc(var(--o,0)*70%),transparent)}
 .mx td.x{background:color-mix(in srgb,currentColor 8%,transparent)}
 .shrel{display:flex;align-items:center;gap:6px;font-weight:600}
+
+/* поля и таблицы новых панелей — в стиле основных настроек */
+:root{color-scheme:light dark}
+:is(#sources,#peoplePanel,#scopePanel,#mapping,.gx-tools,.views) :is(select,input:not([type=radio]):not([type=checkbox])){
+  font:inherit;font-size:14px;padding:7px 10px;border:2px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);max-width:100%}
+:is(#sources,#peoplePanel,#scopePanel,#mapping,.gx-tools,.views) option{background:var(--paper);color:var(--ink)}
+:is(#sources,#peoplePanel,#scopePanel,#mapping) .tbl th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);text-align:left;padding:8px 10px}
+:is(#sources,#peoplePanel,#mapping) .tbl td{text-align:left;vertical-align:middle;padding:8px 10px}
+:is(#sources,#peoplePanel) .tbl td:nth-child(n+3):not(:last-child){font-variant-numeric:tabular-nums}
+#peoplePanel .tbl td:first-child input{width:11em}
+#peoplePanel .tbl td select{width:10.5em}
+#peoplePanel .tbl td select+select{margin-top:6px;display:block}
+#peoplePanel .tbl td b{font-size:12px;color:var(--ink2);font-weight:700;margin-left:6px}
+.idk{border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;font-family:"JetBrains Mono",ui-monospace,monospace}
+.idk .x{color:var(--ink2);font-size:11px}
+.idk .x:hover{color:var(--ink)}
+.sug{border:2px solid var(--ink);border-radius:3px;padding:14px 16px;background:color-mix(in oklab,var(--c0) 7%,var(--paper))}
+.sug>b{font-weight:800}
+.sug small{color:var(--ink2)}
+.rad{border:2px solid var(--ink);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.rad input{accent-color:var(--paper);margin:0}
+.rad:has(input:checked){background:var(--ink);color:var(--paper)}
+.guides details summary{font-weight:700}
+/* аватарки */
+.ava{display:inline-grid;place-items:center;flex:none;width:var(--s,28px);height:var(--s,28px);border-radius:50%;background:var(--a);color:#fff;
+  font:800 calc(var(--s,28px) * .46)/1 "Unbounded","Inter Tight",sans-serif;letter-spacing:0;box-shadow:0 0 0 2px var(--paper)}
+#peoplePanel td.who{display:flex;align-items:center;gap:10px}
+.wa{display:inline-flex;align-items:center;gap:8px}
+.sug .pair{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.sug .pair b{color:var(--ink2);margin:0 4px}
+.idk{display:inline-flex;align-items:center;gap:5px;border-color:var(--pc,var(--ink))}
+.idk .pd{width:8px;height:8px;margin:0}
+
+/* заметки источника — отдельной строкой во всю ширину, с переносом */
+#sources .tbl tr:has(+tr.sub) td{border-bottom:0}
+#sources .tbl tr.sub td{white-space:normal;padding-top:0;color:var(--ink2);text-align:left}
+#sources .tbl tr.sub .note,#sources .tbl tr.sub .ask{max-width:70em;font-size:13px;line-height:1.45}
+#sources .tbl tr.sub .ask{margin-top:6px}
+.me-tag{display:inline-block;padding:4px 10px;border:2px dashed var(--ink2);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink2)}
+/* поля не вылезают за край (Safari) */
+:is(#sources,#peoplePanel,#scopePanel,#mapping) :is(select,input){box-sizing:border-box;min-width:0}
+#scopePanel .field,#peoplePanel .field{min-width:0;max-width:100%}
+#scopePanel .field select,#peoplePanel .field>select{width:100%}
+:is(#sources,#peoplePanel,#scopePanel,#mapping) select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important}
+
+.field{min-width:0}
+.field.wide{grid-column:1/-1}
+/* карточки режима */
+.scards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:8px 0 22px}
+.scard{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 18px 16px;border:2px solid var(--ink);border-radius:6px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;min-width:0}
+.scard input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.scard.dis input{cursor:not-allowed}
+.scard:hover{transform:translateY(-2px)}
+.scard:focus-within{outline:3px solid var(--sc);outline-offset:3px}
+.scard .si{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:color-mix(in oklab,var(--sc) 16%,transparent);color:var(--sc)}
+.scard b{font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.scard .sd{font-size:13.5px;line-height:1.4;color:var(--ink2)}
+.scard .sg{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:6px}
+.scard .sg i{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1.5px solid color-mix(in oklab,var(--sc) 55%,transparent)}
+.scard:has(input:checked){border-color:var(--sc);background:color-mix(in oklab,var(--sc) 10%,var(--paper));box-shadow:5px 5px 0 var(--sc)}
+.scard:has(input:checked)::after{content:"✓";position:absolute;top:12px;right:14px;width:24px;height:24px;border-radius:50%;background:var(--sc);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+.scard.dis{opacity:.45;cursor:not-allowed}.scard.dis:hover{transform:none}
+.scard .sl{font-size:12px;font-weight:700;color:var(--ink2)}
+
+#sources .fn span{font-weight:600}
+#sources .fn small{margin-left:6px;color:var(--ink2);font-size:12px}
+#sources .st{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+#sources .st.ok{background:color-mix(in oklab,#1F9D55 22%,transparent);color:color-mix(in oklab,#1F9D55 70%,var(--ink))}
+#sources .st.off{background:color-mix(in oklab,var(--ink2) 20%,transparent);color:var(--ink2)}
+#sources .st.bad{background:color-mix(in oklab,#C62828 22%,transparent);color:#E05050}
+#sources .acts .btn{margin-left:4px}
+
+#sources .ib{width:34px;height:34px;margin-left:6px;border:2px solid var(--ink);border-radius:50%;background:transparent;color:var(--ink);font:700 15px/1 "Inter Tight",sans-serif;cursor:pointer;display:inline-grid;place-items:center}
+#sources .ib:hover{background:var(--ink);color:var(--paper)}
+#sources .ib[data-s=del]:hover{background:#C62828;border-color:#C62828;color:#fff}
 </style>
 </head>
 <body>
@@ -6321,6 +6394,31 @@ const GUIDES = [
   ['csv', 'Другие: CSV и JSON', ['Подойдёт таблица, где есть хотя бы <b>отправитель</b> и <b>дата</b> (лучше и текст).', 'Пример CSV:<br><code>date;sender;text<br>2024-01-01 10:00;Аня;привет</code>', 'После загрузки откроется окно сопоставления столбцов.']],
 ];
 
+// Аватарка: кружок с первой буквой и постоянным цветом человека (по его id, без внешних сервисов)
+// Карточки режимов анализа: иконка (inline SVG, без внешних ресурсов), что берём, что получим
+const SVG_I = d => `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SCOPE_CARDS = {
+  single: { color: '#2745EF', what: 'Одна переписка из одного мессенджера — как в версии 2.0.',
+    gives: ['кто пишет больше', 'время и ритм', 'слова и темы'],
+    icon: SVG_I('<path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H8a3 3 0 0 1-3-3z"/><path d="M11 12h10M11 16h6"/>') },
+  unified: { color: '#E0245E', what: 'Все ваши переписки с одним человеком из разных мессенджеров — единой историей.',
+    gives: ['история по годам', 'переходы между мессенджерами', 'дружба и близость'],
+    icon: SVG_I('<circle cx="11" cy="12" r="5"/><circle cx="21" cy="12" r="5"/><path d="M4 27c1-4 4-6 7-6s6 2 7 6M14 27c1-4 4-6 7-6s6 2 7 6"/>') },
+  group: { color: '#1F9D55', what: 'Один групповой чат, все участники без ограничения.',
+    gives: ['лидеры и роли', 'кто кому отвечает', 'номинации компании'],
+    icon: SVG_I('<circle cx="16" cy="10" r="4"/><circle cx="7" cy="14" r="3"/><circle cx="25" cy="14" r="3"/><path d="M9 27c0-4 3-7 7-7s7 3 7 7M2 25c0-3 2-5 5-5M30 25c0-3-2-5-5-5"/>') },
+  universe: { color: '#7B3FE4', what: 'Все загруженные переписки сразу: каждая считается отдельно, сводка — по людям.',
+    gives: ['ваш круг общения', 'галактика связей', 'мессенджеры и люди'],
+    icon: SVG_I('<circle cx="16" cy="16" r="3.5"/><ellipse cx="16" cy="16" rx="13" ry="5.5"/><ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(-60 16 16)"/>') },
+};
+const AVA_COLORS = ['#2745EF', '#F04B2B', '#1F9D55', '#B0124A', '#E08A00', '#7B3FE4', '#0E8C9A', '#E0245E', '#5E7F1E', '#C2410C', '#3B5BDB', '#9C36B5'];
+function avatar(name, key, size = 28) {
+  const n = String(name || '?').trim(), ch = (n.match(/\p{L}|\d/u) || ['?'])[0].toUpperCase();
+  const c = AVA_COLORS[hashStr(String(key || n)) % AVA_COLORS.length];
+  return `<span class="ava" style="--a:${c};--s:${size}px" aria-hidden="true">${esc(ch)}</span>`;
+}
+const personAva = (pid, size) => { const p = Imp.S.people.get(pid); return avatar(p ? p.name : pid, p ? [...p.ids].sort()[0] : pid, size); };
+
 const Imp = {
   S: new Session(),
   pending: [],
@@ -6390,12 +6488,12 @@ const Imp = {
     const ov = S.overlaps(), q = S.quality(), sus = S.suspects.filter(x => !x.decided).slice(0, 20);
     const dt = t => (t == null ? '—' : new Date(t).toISOString().slice(0, 10));
     host.innerHTML = `<p class="kicker">шаг 2 · источники</p><h3>Загружено ${S.sources.length} ${plural(S.sources.length, ['источник', 'источника', 'источников'])}</h3>
-<div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Переписок</th><th>Сообщений</th><th>Участников</th><th>Период</th><th>Размер</th><th>Повторов убрано</th><th>Статус</th><th></th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Переписок</th><th>Сообщений</th><th>Участников</th><th>Период</th><th>Повторов убрано</th><th></th></tr></thead><tbody>
 ${S.sources.map(s => { const ppl = new Set(); s.convKeys.forEach(k => { const c = S.convs.get(k); if (c) c.members.forEach((_, m) => ppl.add(m)); });
-  return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td>${esc(s.name)}</td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td>${dt(s.from)} — ${dt(s.to)}</td><td>${s.size ? f1(s.size / 1048576) + ' МБ' : '—'}</td><td>${fmt(s.dupsRemoved)}</td>
-<td>${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
-${s.askDate ? `<div class="ask">Дата записана неоднозначно. Сейчас: <b>${s.askDate === 'mdy' ? 'месяц/день' : 'день/месяц'}</b>. <button class="btn sm ghost" data-s="order" data-id="${s.id}" data-v="${s.askDate === 'mdy' ? 'dmy' : 'mdy'}">Это ${s.askDate === 'mdy' ? 'день/месяц' : 'месяц/день'}</button></div>` : ''}</td>
-<td class="acts"><button class="btn sm ghost" data-s="toggle" data-id="${s.id}">${s.excluded ? 'Включить' : 'Исключить'}</button><button class="btn sm ghost" data-s="re" data-id="${s.id}">Перечитать</button><button class="btn sm ghost" data-s="del" data-id="${s.id}">Удалить</button></td></tr>`; }).join('')}
+  return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td class="fn"><span>${esc(s.name)}</span>${s.size ? `<small>${f1(s.size / 1048576)} МБ</small>` : ''} <em class="st ${s.status !== 'ok' ? 'bad' : s.excluded ? 'off' : 'ok'}">${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}</em></td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td>${dt(s.from)} — ${dt(s.to)}</td><td>${fmt(s.dupsRemoved)}</td>
+<td class="acts"><button class="ib" data-s="toggle" data-id="${s.id}" title="${s.excluded ? 'Включить в анализ' : 'Исключить из анализа'}" aria-label="${s.excluded ? 'Включить' : 'Исключить'}">${s.excluded ? '◉' : '◎'}</button><button class="ib" data-s="re" data-id="${s.id}" title="Перечитать файл" aria-label="Перечитать">↻</button><button class="ib" data-s="del" data-id="${s.id}" title="Удалить источник" aria-label="Удалить">✕</button></td></tr>
+${s.errors.length || s.warnings.length || s.askDate ? `<tr class="sub${s.excluded ? ' off' : ''}"><td colspan="8">${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
+${s.askDate ? `<div class="ask">Дата записана неоднозначно. Сейчас: <b>${s.askDate === 'mdy' ? 'месяц/день' : 'день/месяц'}</b>. <button class="btn sm ghost" data-s="order" data-id="${s.id}" data-v="${s.askDate === 'mdy' ? 'dmy' : 'mdy'}">Это ${s.askDate === 'mdy' ? 'день/месяц' : 'месяц/день'}</button></div>` : ''}</td></tr>` : ''}`; }).join('')}
 </tbody></table></div>
 ${ov.length ? `<p class="note">Пересечение периодов: ${ov.map(o => `${esc(S.sources.find(x => x.id === o.a).name)} и ${esc(S.sources.find(x => x.id === o.b).name)} (${dt(o.from)} — ${dt(o.to)})${o.sameConv ? ' — одна переписка, повторы убраны по id/времени' : ''}`).join('; ')}.</p>` : ''}
 <details class="more"><summary>Качество данных</summary><ul class="ql">
@@ -6428,12 +6526,12 @@ ${sus.map(x => `<div class="sus"><span>${PLATFORMS[x.a.plat].short} / ${PLATFORM
     const me = P.me();
     host.innerHTML = `<p class="kicker">шаг 3 · участники</p><h3>Кто есть кто</h3>
 <div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Нужно для режимов «Объединённая история» и «Вселенная».</small></div></div>
-${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span>${nm(x.a)} ⇄ ${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
+${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span class="pair">${personAva(x.a)}${nm(x.a)} <b>⇄</b> ${personAva(x.b)}${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
 <div class="tbl"><table><thead><tr><th>Имя</th><th>Учётные записи</th><th>Сообщений</th><th>Переписок</th><th>Категория</th><th>Объединить с…</th></tr></thead><tbody>
-${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td><input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя">${p.me ? ' <b>(я)</b>' : ''}</td>
-<td>${[...p.ids].map(k => `<span class="idk">${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)}${p.ids.size > 1 ? ` <button class="x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">✕</button>` : ''}</span>`).join(' ')}</td>
+${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя"></td>
+<td>${[...p.ids].map(k => `<span class="idk" style="--pc:${PLATFORMS[k.split(':')[0]].color}"><i class="pd" style="--c:${PLATFORMS[k.split(':')[0]].color}"></i>${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)}${p.ids.size > 1 ? ` <button class="x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">✕</button>` : ''}</span>`).join(' ')}</td>
 <td>${fmt(s.n)}</td><td>${s.convs.length}</td>
-<td><select data-p="cat" data-id="${p.pid}"><option value="">—</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select>${p.cat === 'family' ? `<select data-p="kin" data-id="${p.pid}"><option value="">кто это?</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}</td>
+<td>${p.me ? '<span class="me-tag">это вы</span>' : `<select data-p="cat" data-id="${p.pid}"><option value="">—</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select>${p.cat === 'family' ? `<select data-p="kin" data-id="${p.pid}"><option value="">кто это?</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}`}</td>
 <td><select data-p="into" data-id="${p.pid}"><option value="">—</option>${list.filter(o => o !== p).slice(0, 200).map(o => `<option value="${o.pid}">${esc(o.name)} (${[...o.plats].map(x => PLATFORMS[x].short).join(',')})</option>`).join('')}</select></td></tr>`; }).join('')}
 </tbody></table></div>
 <div class="actions">${P.undoStack.length ? `<button class="btn ghost sm" data-p="undo">↶ Отменить: ${esc(P.undoStack[P.undoStack.length - 1][0])}</button>` : ''}</div>
@@ -6479,11 +6577,13 @@ ${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td><input 
     host.hidden = !S.convList().length;
     if (host.hidden) { $('#setup').hidden = true; return; }
     const me = S.people.me();
-    const kinds = Object.entries(SCOPES).map(([k, n]) => { const dis = (k === 'unified' || k === 'universe') && !me; return `<label class="rad${dis ? ' dis' : ''}"><input type="radio" name="scope" value="${k}"${sc.kind === k ? ' checked' : ''}${dis ? ' disabled' : ''}> ${n}</label>`; }).join('');
+    const kinds = Object.entries(SCOPES).map(([k, n]) => { const dis = (k === 'unified' || k === 'universe') && !me; const c = SCOPE_CARDS[k];
+      return `<label class="scard${dis ? ' dis' : ''}" style="--sc:${c.color}"><input type="radio" name="scope" value="${k}"${sc.kind === k ? ' checked' : ''}${dis ? ' disabled' : ''}>
+<span class="si">${c.icon}</span><b>${n}</b><span class="sd">${c.what}</span><span class="sg">${c.gives.map(g => `<i>${g}</i>`).join('')}</span>${dis ? '<span class="sl">сначала отметьте себя на шаге 3</span>' : ''}</label>`; }).join('');
     const tg = this.targets(sc.kind);
     if (!tg.some(t => t[0] === sc.target)) sc.target = tg.length ? tg[0][0] : null;
     host.innerHTML = `<p class="kicker">шаг 4 · что анализируем</p><h3>Режим и тип отношений</h3>
-<div class="rads">${kinds}</div>${!me ? '<p class="note">Чтобы открыть «Объединённую историю» и «Вселенную», отметьте себя на шаге 3.</p>' : ''}
+<div class="scards" role="radiogroup" aria-label="Режим анализа">${kinds}</div>${!me ? '<p class="note">Чтобы открыть «Объединённую историю» и «Вселенную», отметьте себя на шаге 3.</p>' : ''}
 <div class="form">
 <div class="field wide"><label for="scTarget">${sc.kind === 'unified' ? 'С кем' : sc.kind === 'universe' ? 'Охват' : 'Переписка'}</label><select id="scTarget">${tg.map(([k, l]) => `<option value="${esc(k)}"${k === sc.target ? ' selected' : ''}>${l}</option>`).join('') || '<option>нет подходящих переписок</option>'}</select>
 ${sc.kind === 'universe' ? '<small>Переписки не склеиваются в «общий чат»: каждая считается отдельно, сводка — по людям.</small>' : ''}</div>
@@ -6556,6 +6656,8 @@ ${sc.kind === 'universe' ? '<small>Переписки не склеиваютс�
 // ── 44-views2.js ──
 // ═══════════════════════════ Вкладки v2.1 ═══════════════════════════
 const an2 = (M, s) => esc((M.allNames && M.allNames[s]) || M.names[s] || s);
+// имя с аватаркой (в обезличенном виде цвет остаётся, буква — из подписи)
+const anA = (M, s) => `<span class="wa">${avatar((M.allNames && M.allNames[s]) || M.names[s] || s, (Imp.S.people.get(s) ? [...Imp.S.people.get(s).ids].sort()[0] : s), 24)}${an2(M, s)}</span>`;
 const nd = v => (v === NO_DATA ? `<span class="nd">${NO_DATA}</span>` : typeof v === 'number' ? fmt(v) : esc(v));
 const dIso = t => new Date(t).toISOString().slice(0, 10);
 
@@ -6597,7 +6699,7 @@ Object.assign(VIEWS, {
     const M = state.M, g = M.soc.group, I = M.soc.inter;
     const mode = this._calMode || 'leader';
     let html = block(`Все участники: ${g.people}`, rowsTable(['Участник', 'Сообщений', 'Доля', 'Слов', 'Активных дней', 'Начал(а) разговоров', 'Медиа', 'Голосовые', 'Ночью', 'Вопросов', 'Смех', 'Ответил(а)', 'Ответили', 'Реакций получил(а)', ''],
-      g.list.map(p => [`${an2(M, p.sid)}`, fmt(p.msgs), pct(p.share), fmt(p.words), fmt(p.activeDays), fmt(p.starts), fmt(p.media), fmt(p.voice), fmt(p.night), fmt(p.q), fmt(p.laugh), I.has.reply ? fmt(p.repliesGave) : NO_DATA, I.has.reply ? fmt(p.repliesGot) : NO_DATA, I.has.react ? fmt(p.reactGot) : NO_DATA,
+      g.list.map(p => [anA(M, p.sid), fmt(p.msgs), pct(p.share), fmt(p.words), fmt(p.activeDays), fmt(p.starts), fmt(p.media), fmt(p.voice), fmt(p.night), fmt(p.q), fmt(p.laugh), I.has.reply ? fmt(p.repliesGave) : NO_DATA, I.has.reply ? fmt(p.repliesGot) : NO_DATA, I.has.react ? fmt(p.reactGot) : NO_DATA,
         Imp.S.people.me() && p.sid !== Imp.S.people.me().pid && convsWith(Imp.S, p.sid).length ? `<button class="lnk" data-open="${p.sid}">личный Wrapped →</button>` : ''])),
       'Расчёты — по всем участникам, без ограничения. В кадрах-диаграммах показаны самые активные.');
     if (I.edges.length) {
@@ -6647,7 +6749,7 @@ Object.assign(VIEWS, {
     let html = block('Ваша социальная вселенная', rowsTable(['', ''], [['Людей', fmt(u.people)], ['Переписок', `${fmt(u.convN)} (личных ${u.convTypes.personal}, групповых ${u.convTypes.group})`], ['Сообщений', fmt(u.total)], ['Ваших сообщений', fmt(u.myMsgs)],
       ['Мессенджеры', u.plats.most().map(([p, n]) => `${PLATFORMS[p].name}: ${fmt(n)}`).join(' · ')]]), 'Переписки не склеиваются в «общий чат»: каждая считается отдельно.');
     html += block('Люди', rowsTable(['Человек', 'Личные: вы', 'Личные: вам', 'Ваша доля', 'В группах', 'Переписок', 'Мессенджеры', 'Активных дней', 'С', 'По', ''],
-      u.list.slice(0, 300).map(p => [an2(M, p.pid), fmt(p.mine), fmt(p.theirs), p.myShare == null ? '—' : pct(p.myShare), fmt(p.groupMsgs), fmt(p.convN), [...p.plats].map(x => PLATFORMS[x].short).join(', '), fmt(p.activeDays), dIso(p.first), dIso(p.last),
+      u.list.slice(0, 300).map(p => [anA(M, p.pid), fmt(p.mine), fmt(p.theirs), p.myShare == null ? '—' : pct(p.myShare), fmt(p.groupMsgs), fmt(p.convN), [...p.plats].map(x => PLATFORMS[x].short).join(', '), fmt(p.activeDays), dIso(p.first), dIso(p.last),
         convsWith(Imp.S, p.pid).length ? `<button class="lnk" data-open="${p.pid}">открыть Wrapped →</button>` : ''])),
       'Это количество сообщений, а не оценка близости. «Лучшего друга» программа не выбирает.');
     html += block('Круг общения по годам', rowsTable(['Год', 'Людей (≥5 сообщений)', 'Новых', 'Больше всего сообщений с'], u.circle.map(c => [c.y, fmt(c.people), fmt(c.newPeople), c.top ? an2(M, c.top) : '—'])));

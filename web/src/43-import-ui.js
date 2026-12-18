@@ -11,6 +11,31 @@ const GUIDES = [
   ['csv', 'Другие: CSV и JSON', ['Подойдёт таблица, где есть хотя бы <b>отправитель</b> и <b>дата</b> (лучше и текст).', 'Пример CSV:<br><code>date;sender;text<br>2024-01-01 10:00;Аня;привет</code>', 'После загрузки откроется окно сопоставления столбцов.']],
 ];
 
+// Аватарка: кружок с первой буквой и постоянным цветом человека (по его id, без внешних сервисов)
+// Карточки режимов анализа: иконка (inline SVG, без внешних ресурсов), что берём, что получим
+const SVG_I = d => `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SCOPE_CARDS = {
+  single: { color: '#2745EF', what: 'Одна переписка из одного мессенджера — как в версии 2.0.',
+    gives: ['кто пишет больше', 'время и ритм', 'слова и темы'],
+    icon: SVG_I('<path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H8a3 3 0 0 1-3-3z"/><path d="M11 12h10M11 16h6"/>') },
+  unified: { color: '#E0245E', what: 'Все ваши переписки с одним человеком из разных мессенджеров — единой историей.',
+    gives: ['история по годам', 'переходы между мессенджерами', 'дружба и близость'],
+    icon: SVG_I('<circle cx="11" cy="12" r="5"/><circle cx="21" cy="12" r="5"/><path d="M4 27c1-4 4-6 7-6s6 2 7 6M14 27c1-4 4-6 7-6s6 2 7 6"/>') },
+  group: { color: '#1F9D55', what: 'Один групповой чат, все участники без ограничения.',
+    gives: ['лидеры и роли', 'кто кому отвечает', 'номинации компании'],
+    icon: SVG_I('<circle cx="16" cy="10" r="4"/><circle cx="7" cy="14" r="3"/><circle cx="25" cy="14" r="3"/><path d="M9 27c0-4 3-7 7-7s7 3 7 7M2 25c0-3 2-5 5-5M30 25c0-3-2-5-5-5"/>') },
+  universe: { color: '#7B3FE4', what: 'Все загруженные переписки сразу: каждая считается отдельно, сводка — по людям.',
+    gives: ['ваш круг общения', 'галактика связей', 'мессенджеры и люди'],
+    icon: SVG_I('<circle cx="16" cy="16" r="3.5"/><ellipse cx="16" cy="16" rx="13" ry="5.5"/><ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(-60 16 16)"/>') },
+};
+const AVA_COLORS = ['#2745EF', '#F04B2B', '#1F9D55', '#B0124A', '#E08A00', '#7B3FE4', '#0E8C9A', '#E0245E', '#5E7F1E', '#C2410C', '#3B5BDB', '#9C36B5'];
+function avatar(name, key, size = 28) {
+  const n = String(name || '?').trim(), ch = (n.match(/\p{L}|\d/u) || ['?'])[0].toUpperCase();
+  const c = AVA_COLORS[hashStr(String(key || n)) % AVA_COLORS.length];
+  return `<span class="ava" style="--a:${c};--s:${size}px" aria-hidden="true">${esc(ch)}</span>`;
+}
+const personAva = (pid, size) => { const p = Imp.S.people.get(pid); return avatar(p ? p.name : pid, p ? [...p.ids].sort()[0] : pid, size); };
+
 const Imp = {
   S: new Session(),
   pending: [],
@@ -80,12 +105,12 @@ const Imp = {
     const ov = S.overlaps(), q = S.quality(), sus = S.suspects.filter(x => !x.decided).slice(0, 20);
     const dt = t => (t == null ? '—' : new Date(t).toISOString().slice(0, 10));
     host.innerHTML = `<p class="kicker">шаг 2 · источники</p><h3>Загружено ${S.sources.length} ${plural(S.sources.length, ['источник', 'источника', 'источников'])}</h3>
-<div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Переписок</th><th>Сообщений</th><th>Участников</th><th>Период</th><th>Размер</th><th>Повторов убрано</th><th>Статус</th><th></th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Переписок</th><th>Сообщений</th><th>Участников</th><th>Период</th><th>Повторов убрано</th><th></th></tr></thead><tbody>
 ${S.sources.map(s => { const ppl = new Set(); s.convKeys.forEach(k => { const c = S.convs.get(k); if (c) c.members.forEach((_, m) => ppl.add(m)); });
-  return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td>${esc(s.name)}</td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td>${dt(s.from)} — ${dt(s.to)}</td><td>${s.size ? f1(s.size / 1048576) + ' МБ' : '—'}</td><td>${fmt(s.dupsRemoved)}</td>
-<td>${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
-${s.askDate ? `<div class="ask">Дата записана неоднозначно. Сейчас: <b>${s.askDate === 'mdy' ? 'месяц/день' : 'день/месяц'}</b>. <button class="btn sm ghost" data-s="order" data-id="${s.id}" data-v="${s.askDate === 'mdy' ? 'dmy' : 'mdy'}">Это ${s.askDate === 'mdy' ? 'день/месяц' : 'месяц/день'}</button></div>` : ''}</td>
-<td class="acts"><button class="btn sm ghost" data-s="toggle" data-id="${s.id}">${s.excluded ? 'Включить' : 'Исключить'}</button><button class="btn sm ghost" data-s="re" data-id="${s.id}">Перечитать</button><button class="btn sm ghost" data-s="del" data-id="${s.id}">Удалить</button></td></tr>`; }).join('')}
+  return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td class="fn"><span>${esc(s.name)}</span>${s.size ? `<small>${f1(s.size / 1048576)} МБ</small>` : ''} <em class="st ${s.status !== 'ok' ? 'bad' : s.excluded ? 'off' : 'ok'}">${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}</em></td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td>${dt(s.from)} — ${dt(s.to)}</td><td>${fmt(s.dupsRemoved)}</td>
+<td class="acts"><button class="ib" data-s="toggle" data-id="${s.id}" title="${s.excluded ? 'Включить в анализ' : 'Исключить из анализа'}" aria-label="${s.excluded ? 'Включить' : 'Исключить'}">${s.excluded ? '◉' : '◎'}</button><button class="ib" data-s="re" data-id="${s.id}" title="Перечитать файл" aria-label="Перечитать">↻</button><button class="ib" data-s="del" data-id="${s.id}" title="Удалить источник" aria-label="Удалить">✕</button></td></tr>
+${s.errors.length || s.warnings.length || s.askDate ? `<tr class="sub${s.excluded ? ' off' : ''}"><td colspan="8">${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
+${s.askDate ? `<div class="ask">Дата записана неоднозначно. Сейчас: <b>${s.askDate === 'mdy' ? 'месяц/день' : 'день/месяц'}</b>. <button class="btn sm ghost" data-s="order" data-id="${s.id}" data-v="${s.askDate === 'mdy' ? 'dmy' : 'mdy'}">Это ${s.askDate === 'mdy' ? 'день/месяц' : 'месяц/день'}</button></div>` : ''}</td></tr>` : ''}`; }).join('')}
 </tbody></table></div>
 ${ov.length ? `<p class="note">Пересечение периодов: ${ov.map(o => `${esc(S.sources.find(x => x.id === o.a).name)} и ${esc(S.sources.find(x => x.id === o.b).name)} (${dt(o.from)} — ${dt(o.to)})${o.sameConv ? ' — одна переписка, повторы убраны по id/времени' : ''}`).join('; ')}.</p>` : ''}
 <details class="more"><summary>Качество данных</summary><ul class="ql">
@@ -118,12 +143,12 @@ ${sus.map(x => `<div class="sus"><span>${PLATFORMS[x.a.plat].short} / ${PLATFORM
     const me = P.me();
     host.innerHTML = `<p class="kicker">шаг 3 · участники</p><h3>Кто есть кто</h3>
 <div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Нужно для режимов «Объединённая история» и «Вселенная».</small></div></div>
-${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span>${nm(x.a)} ⇄ ${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
+${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span class="pair">${personAva(x.a)}${nm(x.a)} <b>⇄</b> ${personAva(x.b)}${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
 <div class="tbl"><table><thead><tr><th>Имя</th><th>Учётные записи</th><th>Сообщений</th><th>Переписок</th><th>Категория</th><th>Объединить с…</th></tr></thead><tbody>
-${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td><input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя">${p.me ? ' <b>(я)</b>' : ''}</td>
-<td>${[...p.ids].map(k => `<span class="idk">${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)}${p.ids.size > 1 ? ` <button class="x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">✕</button>` : ''}</span>`).join(' ')}</td>
+${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя"></td>
+<td>${[...p.ids].map(k => `<span class="idk" style="--pc:${PLATFORMS[k.split(':')[0]].color}"><i class="pd" style="--c:${PLATFORMS[k.split(':')[0]].color}"></i>${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)}${p.ids.size > 1 ? ` <button class="x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">✕</button>` : ''}</span>`).join(' ')}</td>
 <td>${fmt(s.n)}</td><td>${s.convs.length}</td>
-<td><select data-p="cat" data-id="${p.pid}"><option value="">—</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select>${p.cat === 'family' ? `<select data-p="kin" data-id="${p.pid}"><option value="">кто это?</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}</td>
+<td>${p.me ? '<span class="me-tag">это вы</span>' : `<select data-p="cat" data-id="${p.pid}"><option value="">—</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select>${p.cat === 'family' ? `<select data-p="kin" data-id="${p.pid}"><option value="">кто это?</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}`}</td>
 <td><select data-p="into" data-id="${p.pid}"><option value="">—</option>${list.filter(o => o !== p).slice(0, 200).map(o => `<option value="${o.pid}">${esc(o.name)} (${[...o.plats].map(x => PLATFORMS[x].short).join(',')})</option>`).join('')}</select></td></tr>`; }).join('')}
 </tbody></table></div>
 <div class="actions">${P.undoStack.length ? `<button class="btn ghost sm" data-p="undo">↶ Отменить: ${esc(P.undoStack[P.undoStack.length - 1][0])}</button>` : ''}</div>
@@ -169,11 +194,13 @@ ${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td><input 
     host.hidden = !S.convList().length;
     if (host.hidden) { $('#setup').hidden = true; return; }
     const me = S.people.me();
-    const kinds = Object.entries(SCOPES).map(([k, n]) => { const dis = (k === 'unified' || k === 'universe') && !me; return `<label class="rad${dis ? ' dis' : ''}"><input type="radio" name="scope" value="${k}"${sc.kind === k ? ' checked' : ''}${dis ? ' disabled' : ''}> ${n}</label>`; }).join('');
+    const kinds = Object.entries(SCOPES).map(([k, n]) => { const dis = (k === 'unified' || k === 'universe') && !me; const c = SCOPE_CARDS[k];
+      return `<label class="scard${dis ? ' dis' : ''}" style="--sc:${c.color}"><input type="radio" name="scope" value="${k}"${sc.kind === k ? ' checked' : ''}${dis ? ' disabled' : ''}>
+<span class="si">${c.icon}</span><b>${n}</b><span class="sd">${c.what}</span><span class="sg">${c.gives.map(g => `<i>${g}</i>`).join('')}</span>${dis ? '<span class="sl">сначала отметьте себя на шаге 3</span>' : ''}</label>`; }).join('');
     const tg = this.targets(sc.kind);
     if (!tg.some(t => t[0] === sc.target)) sc.target = tg.length ? tg[0][0] : null;
     host.innerHTML = `<p class="kicker">шаг 4 · что анализируем</p><h3>Режим и тип отношений</h3>
-<div class="rads">${kinds}</div>${!me ? '<p class="note">Чтобы открыть «Объединённую историю» и «Вселенную», отметьте себя на шаге 3.</p>' : ''}
+<div class="scards" role="radiogroup" aria-label="Режим анализа">${kinds}</div>${!me ? '<p class="note">Чтобы открыть «Объединённую историю» и «Вселенную», отметьте себя на шаге 3.</p>' : ''}
 <div class="form">
 <div class="field wide"><label for="scTarget">${sc.kind === 'unified' ? 'С кем' : sc.kind === 'universe' ? 'Охват' : 'Переписка'}</label><select id="scTarget">${tg.map(([k, l]) => `<option value="${esc(k)}"${k === sc.target ? ' selected' : ''}>${l}</option>`).join('') || '<option>нет подходящих переписок</option>'}</select>
 ${sc.kind === 'universe' ? '<small>Переписки не склеиваются в «общий чат»: каждая считается отдельно, сводка — по людям.</small>' : ''}</div>
