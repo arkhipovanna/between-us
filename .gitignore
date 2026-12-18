@@ -27,3 +27,9 @@ messages/
 your_instagram_activity/
 your_facebook_activity/
 Archive/
+
+# картинки инструкции (без личных данных: демо и схемы)
+!docs/guide/*.png
+!tools/guide/img/*.png
+tools/guide/shots/*.png
+tools/guide/cards.html

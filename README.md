@@ -17,7 +17,7 @@
 
 ## Инструкция
 
-**Не любите читать?** Есть [инструкция в картинках](docs/instrukciya.md): один шаг — одна картинка.
+**Не любите читать?** Есть [инструкция в картинках](docs/instrukciya.md): один шаг — одна картинка, для всех мессенджеров.
 
 Понадобятся компьютер (Windows, macOS или Linux) и минут десять. Программировать ничего не нужно.
 
@@ -199,4 +199,5 @@ Viber, Signal, Discord, iMessage напрямую пока не поддержи
   `node tests/e2e.js` (браузер, нужен Playwright).
 - Архитектура: [docs/architecture.md](docs/architecture.md). Форматы импорта: [docs/import-formats.md](docs/import-formats.md).
 - Формулы и допущения: [docs/analytics.md](docs/analytics.md), [docs/formulas.md](docs/formulas.md) (v2.1: история, мессенджеры, дружба, компания, вселенная, номинации). Палитры, форматы и кадры: [docs/design-system.md](docs/design-system.md).
+- Инструкция в картинках пересобирается скриптами из [tools/guide](tools/guide/README.md).
 - В `python/` лежит статистика в виде скрипта для командной строки ([README](python/README.md)).

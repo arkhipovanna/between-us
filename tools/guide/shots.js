@@ -1,0 +1,31 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const G = __dirname, APP = 'file://' + require('path').join(__dirname, '../../between-us.html');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: 'light' });
+  const p = await ctx.newPage(); const meta = {};
+  p.on('dialog', d => d.accept());
+  const rect = async sel => p.$eval(sel, e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+  const shot = async (name, sel, top) => {
+    if (top) await p.$eval(top, e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -20); });
+    await p.waitForTimeout(400); await p.screenshot({ path: `${G}/shots/${name}.png` }); meta[name] = { w: 1280, h: 800, hl: sel ? await rect(sel) : null }; };
+  await p.goto(APP); await p.evaluate(() => document.fonts.ready);
+  await shot('landing', '#drop');
+  await p.click('#demoUni'); await p.waitForSelector('#setup:not([hidden])');
+  await p.$eval('#goNext', e => e.scrollIntoView({ block: 'center' })); await shot('loaded', '#goNext');
+  await shot('people', '#impMe', '#peoplePanel');
+  await shot('scope', '.scards', '#scopePanel');
+  await p.$eval('#build', e => e.scrollIntoView({ block: 'center' }));
+  await shot('setup', '#build');
+  await p.click('#build'); await p.waitForSelector('#shell:not([hidden])', { timeout: 60000 }); await p.evaluate(() => scrollTo(0, 0));
+  await shot('shell', '#shPlay');
+  await p.click('#shPlay'); await p.waitForSelector('#player'); await p.waitForTimeout(1500);
+  await shot('player', null);
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await p.click('#tabs button[data-tab="present"]'); await p.waitForTimeout(500);
+  await p.$eval('#pExport [data-x="zip"]', e => e.scrollIntoView({ block: 'center' }));
+  await shot('export', '#pExport [data-x="zip"]');
+  fs.writeFileSync(`${G}/shots/meta.json`, JSON.stringify(meta, null, 1));
+  console.log(JSON.stringify(meta)); await b.close();
+})();
