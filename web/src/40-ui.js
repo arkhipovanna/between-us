@@ -26,9 +26,12 @@ const chatKeyOf = chat => 'c' + hashStr(String((chat.messages || []).length) + '
 const hiddenIds = () => (state.chatKey && settings.hidden[state.chatKey]) || [];
 
 function setStatus(text, err) { const el = $('#status'); el.textContent = text; el.classList.toggle('err', !!err); }
+// Долгая обработка идёт частями; кнопка «Отменить» прерывает её на ближайшем шаге (проверка в busy)
 function busy(text, p) {
   const b = $('#busy');
-  if (text == null) { b.hidden = true; return; }
+  if (text == null) { b.hidden = true; state.cancel = false; return; }
+  if (state.cancel && p != null) { state.cancel = false; throw new Error('Обработка отменена.'); }
+  b.querySelector('.bc').hidden = p == null;
   b.hidden = false; b.querySelector('.bt').textContent = text;
   const bar = b.querySelector('.bp'); bar.hidden = p == null; if (p != null) bar.firstElementChild.style.width = Math.round(p * 100) + '%';
 }
@@ -162,6 +165,7 @@ function init() {
   input.addEventListener('change', () => { Imp.addFiles([...input.files]); input.value = ''; });
   folder.addEventListener('change', () => { Imp.addFiles([...folder.files]); folder.value = ''; });
   $('#pickFolder').addEventListener('click', () => folder.click());
+  $('#busy .bc').addEventListener('click', () => { state.cancel = true; $('#busy .bt').textContent = 'Отменяю…'; });
   ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
   document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length && $('#shell').hidden) Imp.addFiles([...f]); });
