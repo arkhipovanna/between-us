@@ -87,7 +87,7 @@ const FX = n => path.join(__dirname, 'fixtures', n);
   await p.evaluate(() => { window.__m = state.M; });
   await p.click('#v-universe [data-open]'); await p.waitForFunction(() => state.M !== window.__m && !document.getElementById('shell').hidden, null, { timeout: 60000 });
   console.log('  открыт Wrapped из вселенной:', await p.evaluate(() => Imp.scope.kind + ' · ' + state.M.title));
-  // исключение людей на шаге 3: снять одного → его нет в анализе; «Снять всех» → понятная ошибка; «Учитывать всех» — вернуть
+  // исключение людей на шаге 3: снять одного → его нет в анализе; галочка «все» снята → понятная ошибка; поставлена — все вернулись
   await back();
   await p.check('input[name="scope"][value="universe"]'); await p.selectOption('#scRel', 'universal');
   const offPid = await p.$eval('#peoplePanel input[data-p="on"]:not([disabled])', e => e.dataset.id);
@@ -95,11 +95,11 @@ const FX = n => path.join(__dirname, 'fixtures', n);
   await rebuild();
   if (await p.evaluate(pid => state.parsed.msgs.some(m => m.sid === pid), offPid)) errs.push('исключённый человек попал в анализ');
   await back();
-  await p.click('#peoplePanel [data-p="offAll"]');
+  await p.check('#peoplePanel [data-p="chkAll"]'); await p.uncheck('#peoplePanel [data-p="chkAll"]');
   await p.click('#build'); await p.waitForTimeout(400);
   if (!(await p.$eval('#landing', e => !e.hidden))) errs.push('сборка без собеседников не остановлена');
-  await p.click('#peoplePanel [data-p="onAll"]');
-  if (await p.evaluate(() => Imp.S.people.list().some(x => x.off))) errs.push('«Учитывать всех» не вернул людей');
+  await p.check('#peoplePanel [data-p="chkAll"]');
+  if (await p.evaluate(() => Imp.S.people.list().some(x => x.off))) errs.push('галочка «все» не вернула людей');
   console.log('  исключение людей: ок');
 
   // 3. загрузка своих файлов: WhatsApp TXT, ВКонтакте HTML, Instagram JSON, ZIP и CSV с сопоставлением
