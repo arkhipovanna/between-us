@@ -410,7 +410,7 @@ ${legend([...people.map(s => ['', `--c:${color[s]}`, `${fmt(P[s].msgs)} ${plural
 
 function daysCSV(S) {
   const people = S.people, nm = s => S.names[s] || s;
-  const q = v => { v = String(v); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const q = csvCell;
   const rows = [['дата', 'день недели', 'всего', ...people.map(s => `${nm(s)} сообщ.`), ...people.map(s => `${nm(s)} слов`), 'первым', 'время первого', 'больше писал(а)']];
   for (const [d, D] of S.byDay) {
     rows.push([isoDay(d), WEEKDAYS[dWeekday(d)], D.cnt.total(), ...people.map(s => D.cnt.g(s)), ...people.map(s => D.words.g(s)),

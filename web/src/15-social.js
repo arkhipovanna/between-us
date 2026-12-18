@@ -140,12 +140,14 @@ function leaders(list, f, minV = 1) {
 
 // ── дружба (§10) ──
 function friendship(msgs, R) {
-  const nick = new Map(), nickYears = new Map(), support = new Counter(), plans = { propose: new Counter(), done: new Counter(), samples: [] }, memo = [], advice = new Counter(), news = new Counter(), stories = new Counter();
+  const forms = new Map(), nick = new Map(), nickYears = new Map(), support = new Counter(), plans = { propose: new Counter(), done: new Counter(), samples: [] }, memo = [], advice = new Counter(), news = new Counter(), stories = new Counter();
   let voice = new Counter(), voiceDur = new Counter(), voiceUnknown = 0;
   for (const m of msgs) {
     const y = dYear(m.day);
     for (const x of m.text.matchAll(NICK_RE)) {
-      const w = norm(x[0]).replace(/[^а-яa-z-]/g, '');
+      const k = norm(x[1]), form = norm(x[0]).replace(/[^а-яa-z-]/g, '');
+      if (!forms.has(k)) forms.set(k, new Counter()); forms.get(k).inc(form);
+      const w = k;
       if (!nick.has(m.sid)) nick.set(m.sid, new Counter()); nick.get(m.sid).inc(w);
       if (!nickYears.has(w)) nickYears.set(w, new Counter()); nickYears.get(w).inc(y);
     }
@@ -158,6 +160,11 @@ function friendship(msgs, R) {
     if (m.text.length >= 400) stories.inc(m.sid);
     if (m.media === 'voice_message') { voice.inc(m.sid); if (m.durKnown) voiceDur.inc(m.sid, m.duration); else voiceUnknown++; }
   }
+  // показываем самую частую форму слова: «легенда», а не основу «легенд»
+  const shown = k => (forms.get(k) ? forms.get(k).most(1)[0][0] : k);
+  const ren = c => { const o = new Counter(); c.forEach((v, k) => o.inc(shown(k), v)); return o; };
+  for (const [s, c] of nick) nick.set(s, ren(c));
+  for (const [k, c] of [...nickYears]) { nickYears.delete(k); const sk = shown(k); if (nickYears.has(sk)) c.forEach((v, y) => nickYears.get(sk).inc(y, v)); else nickYears.set(sk, c); }
   const years = [...new Set(msgs.map(m => dYear(m.day)))].sort();
   const yearNick = years.map(y => ({ y, top: [...nickYears].map(([w, c]) => [w, c.g(y)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5) }));
   const appeared = [], vanished = [];
