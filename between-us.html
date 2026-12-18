@@ -823,6 +823,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const count = (s, re) => { re.lastIndex = 0; const m = s.match(re); return m ? m.length : 0; };
 const DAY = 86400000, HOUR = 3600000;
 const sum = a => a.reduce((x, y) => x + y, 0);
+// Максимум без Math.max(...a): спред сотен тысяч элементов переполняет стек вызовов.
+const maxOf = (a, init = -Infinity) => { let m = init; for (const v of a) if (v > m) m = v; return m; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function plural(n, f) {
@@ -1763,8 +1765,8 @@ function fingerprints(R, lemma) {
     const laughStyle = R.laughBy[s].most(1)[0];
     per[s] = {
       sid: s, archetype: best && best.rel > 1.05 ? best : null,
-      avgWords: P.avg_words, medianWords: P.median_words, longest: Math.max(0, ...R.lenBy[s]),
-      burst: median(R.turnLen[s]) || 1, maxBurst: Math.max(0, ...R.turnLen[s]),
+      avgWords: P.avg_words, medianWords: P.median_words, longest: maxOf(R.lenBy[s], 0),
+      burst: median(R.turnLen[s]) || 1, maxBurst: maxOf(R.turnLen[s], 0),
       emoji: R.emojiBy[s].most(3), greeting: R.greetBy[s].most(1)[0] || null, agree: R.agreeBy[s].most(1)[0] || null,
       opener: R.openerBy[s].most(1)[0] || null, filler: R.fillerBy[s].most(1)[0] || null, laugh: laughStyle || null,
       words: characteristic(R, s, lemma, 6),
@@ -4095,7 +4097,7 @@ const VIEWS = {
   calendar(v) {
     const M = state.M, R = M.R;
     const mode = v.dataset.mode || 'activity';
-    const maxN = Math.max(1, ...[...R.byDay.values()].map(D => D.cnt.total()));
+    const maxN = maxOf([...R.byDay.values()].map(D => D.cnt.total()), 1);
     const cell = d => {
       const D = R.byDay.get(d); if (!D) return '<i class="cd x"></i>';
       const n = D.cnt.total();
