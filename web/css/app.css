@@ -208,7 +208,6 @@ tr.off{opacity:.5}
 .gxbox .gx line{stroke:var(--fg)}.gxbox .gx circle{stroke:var(--bg);stroke-width:3}.gxbox .gx text{fill:var(--fg);font:600 13px "Inter Tight",sans-serif;text-anchor:middle}
 .mx td{text-align:center;background:color-mix(in srgb,#2745EF calc(var(--o,0)*70%),transparent)}
 .mx td.x{background:color-mix(in srgb,currentColor 8%,transparent)}
-.shrel{display:flex;align-items:center;gap:6px;font-weight:600}
 
 /* поля и таблицы новых панелей — в стиле основных настроек */
 :root{color-scheme:light dark}
@@ -303,3 +302,10 @@ tr.off{opacity:.5}
 .nextbar .btn{animation:nb-pulse 1.6s ease-in-out 3}
 @keyframes nb-pulse{50%{transform:translateY(3px)}}
 @media (prefers-reduced-motion:reduce){.nextbar .btn{animation:none}}
+/* тип отношений в шапке — пилюля в стиле кнопок */
+.shrel{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 16px 0 20px;border:2px solid var(--ink);border-radius:999px;cursor:pointer;position:relative}
+.shrel span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.shrel select{-webkit-appearance:none;appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:16px;padding:0 22px 0 0;cursor:pointer;outline:none}
+.shrel::after{content:'';position:absolute;right:18px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.shrel:focus-within{outline:3px solid var(--c0);outline-offset:3px}
+.shrel select option{background:var(--paper);color:var(--ink)}
