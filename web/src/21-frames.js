@@ -437,6 +437,7 @@ const FRAME_BY_ID = Object.fromEntries(FRAMES.map(f => [f.id, f]));
 function availableItems(M, withChapters = true) {
   const out = [];
   for (const [key] of CHAPTERS) {
+    if (typeof relOk === 'function' && !relOk(M, key)) continue;
     const items = [];
     for (const f of FRAMES.filter(x => x.ch === key)) {
       if (f.multi) { for (const arg of f.multi(M)) if (!f.when || f.when(M, arg)) items.push({ id: f.id, arg, key: `${f.id}:${arg}` }); }
