@@ -278,12 +278,14 @@ async function analyze(msgs, names, opt, onProgress) {
   let cstart = null, runSid = null, runN = 0;
   real.forEach((m, i) => {
     const prev = i ? real[i - 1] : null;
-    if (!prev || m.t - prev.t > gapLimit) {
+    // разные переписки (режимы «Вселенная» и «Объединённая») — не продолжение друг друга
+    const same = prev && prev.cv === m.cv;
+    if (!prev || !same || m.t - prev.t > gapLimit) {
       if (cstart) convs.push([cstart[0], prev.t, cstart[1], i - cstart[2]]);
       cstart = [m.t, m.sid, i]; convStart.inc(m.sid);
     }
-    if (prev && prev.sid !== m.sid && m.t - prev.t <= 6 * HOUR) replyTimes[m.sid].push((m.t - prev.t) / 1000);
-    if (m.sid !== runSid) { if (runSid != null) turnLen[runSid].push(runN); runSid = m.sid; runN = 0; }
+    if (same && prev.sid !== m.sid && m.t - prev.t <= 6 * HOUR) replyTimes[m.sid].push((m.t - prev.t) / 1000);
+    if (m.sid !== runSid || !same) { if (runSid != null) turnLen[runSid].push(runN); runSid = m.sid; runN = 0; }
     runN += 1;
   });
   if (runSid != null) turnLen[runSid].push(runN);
