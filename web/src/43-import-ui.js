@@ -11,7 +11,6 @@ const GUIDES = [
   ['csv', 'Другие: CSV и JSON', ['Подойдёт таблица, где есть хотя бы <b>отправитель</b> и <b>дата</b> (лучше и текст).', 'Пример CSV:<br><code>date;sender;text<br>2024-01-01 10:00;Аня;привет</code>', 'После загрузки откроется окно сопоставления столбцов.']],
 ];
 
-// Аватарка: кружок с первой буквой и постоянным цветом человека (по его id, без внешних сервисов)
 // Карточки режимов анализа: иконка (inline SVG, без внешних ресурсов), что берём, что получим
 const SVG_I = d => `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SVG_S = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -35,6 +34,7 @@ const SCOPE_CARDS = {
     gives: ['ваш круг общения', 'галактика связей', 'мессенджеры и люди'],
     icon: SVG_I('<circle cx="16" cy="16" r="3.5"/><ellipse cx="16" cy="16" rx="13" ry="5.5"/><ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(-60 16 16)"/>') },
 };
+// Аватарка: кружок с первой буквой и постоянным цветом человека (по его id, без внешних сервисов)
 const AVA_COLORS = ['#2745EF', '#F04B2B', '#1F9D55', '#B0124A', '#E08A00', '#7B3FE4', '#0E8C9A', '#E0245E', '#5E7F1E', '#C2410C', '#3B5BDB', '#9C36B5'];
 function avatar(name, key, size = 28) {
   const n = String(name || '?').trim(), ch = (n.match(/\p{L}|\d/u) || ['?'])[0].toUpperCase();
@@ -257,6 +257,10 @@ ${sc.kind === 'universe' ? '<small>Переписки не склеиваютс�
   },
   refresh() {
     this.renderSources(); this.renderPeople(); this.renderScope();
+    const ok = this.S.sources.filter(x => x.status === 'ok' && !x.excluded), nb = $('#nextBar');
+    nb.hidden = !ok.length;
+    if (ok.length) { const n = ok.reduce((a, x) => a + x.msgs, 0); $('#nextInfo').innerHTML = `<b>✓ Готово</b> ${ok.length} ${plural(ok.length, ['файл', 'файла', 'файлов'])} · ${fmt(n)} ${plural(n, MSGS)}`; }
+    $('#goNext').onclick = () => { const t = $('#peoplePanel').hidden ? $('#sources') : $('#peoplePanel'); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     $('#setup').hidden = !this.scope.target || !this.S.convList().length;
   },
   // Демо: пара (как в 2.0) или «вселенная»
