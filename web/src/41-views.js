@@ -52,7 +52,7 @@ const VIEWS = {
   calendar(v) {
     const M = state.M, R = M.R;
     const mode = v.dataset.mode || 'activity';
-    const maxN = Math.max(1, ...[...R.byDay.values()].map(D => D.cnt.total()));
+    const maxN = maxOf([...R.byDay.values()].map(D => D.cnt.total()), 1);
     const cell = d => {
       const D = R.byDay.get(d); if (!D) return '<i class="cd x"></i>';
       const n = D.cnt.total();
