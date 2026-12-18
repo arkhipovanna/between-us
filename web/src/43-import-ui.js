@@ -14,6 +14,13 @@ const GUIDES = [
 // Аватарка: кружок с первой буквой и постоянным цветом человека (по его id, без внешних сервисов)
 // Карточки режимов анализа: иконка (inline SVG, без внешних ресурсов), что берём, что получим
 const SVG_I = d => `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SVG_S = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  eye: SVG_S('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff: SVG_S('<path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>'),
+  re: SVG_S('<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>'),
+  trash: SVG_S('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+};
 const SCOPE_CARDS = {
   single: { color: '#2745EF', what: 'Одна переписка из одного мессенджера — как в версии 2.0.',
     gives: ['кто пишет больше', 'время и ритм', 'слова и темы'],
@@ -105,11 +112,11 @@ const Imp = {
     const ov = S.overlaps(), q = S.quality(), sus = S.suspects.filter(x => !x.decided).slice(0, 20);
     const dt = t => (t == null ? '—' : new Date(t).toISOString().slice(0, 10));
     host.innerHTML = `<p class="kicker">шаг 2 · источники</p><h3>Загружено ${S.sources.length} ${plural(S.sources.length, ['источник', 'источника', 'источников'])}</h3>
-<div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Переписок</th><th>Сообщений</th><th>Участников</th><th>Период</th><th>Повторов убрано</th><th></th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Чатов</th><th>Сообщений</th><th>Людей</th><th>Период</th><th></th></tr></thead><tbody>
 ${S.sources.map(s => { const ppl = new Set(); s.convKeys.forEach(k => { const c = S.convs.get(k); if (c) c.members.forEach((_, m) => ppl.add(m)); });
-  return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td class="fn"><span>${esc(s.name)}</span>${s.size ? `<small>${f1(s.size / 1048576)} МБ</small>` : ''} <em class="st ${s.status !== 'ok' ? 'bad' : s.excluded ? 'off' : 'ok'}">${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}</em></td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td>${dt(s.from)} — ${dt(s.to)}</td><td>${fmt(s.dupsRemoved)}</td>
-<td class="acts"><button class="ib" data-s="toggle" data-id="${s.id}" title="${s.excluded ? 'Включить в анализ' : 'Исключить из анализа'}" aria-label="${s.excluded ? 'Включить' : 'Исключить'}">${s.excluded ? '◉' : '◎'}</button><button class="ib" data-s="re" data-id="${s.id}" title="Перечитать файл" aria-label="Перечитать">↻</button><button class="ib" data-s="del" data-id="${s.id}" title="Удалить источник" aria-label="Удалить">✕</button></td></tr>
-${s.errors.length || s.warnings.length || s.askDate ? `<tr class="sub${s.excluded ? ' off' : ''}"><td colspan="8">${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
+  return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td class="fn"><span>${esc(s.name)}</span>${s.size ? `<small>${f1(s.size / 1048576)} МБ</small>` : ''} <em class="st ${s.status !== 'ok' ? 'bad' : s.excluded ? 'off' : 'ok'}">${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}</em></td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td class="per">${dt(s.from)} — ${dt(s.to)}${s.dupsRemoved ? `<small>повторов убрано: ${fmt(s.dupsRemoved)}</small>` : ''}</td>
+<td class="acts"><button class="ib" data-s="toggle" data-id="${s.id}" title="${s.excluded ? 'Снова учитывать в анализе' : 'Не учитывать в анализе (файл останется)'}">${s.excluded ? ICON.eye : ICON.eyeOff}<span>${s.excluded ? 'Вернуть' : 'Скрыть'}</span></button><button class="ib" data-s="re" data-id="${s.id}" title="Прочитать файл заново">${ICON.re}<span>Заново</span></button><button class="ib del" data-s="del" data-id="${s.id}" title="Удалить источник">${ICON.trash}<span>Удалить</span></button></td></tr>
+${s.errors.length || s.warnings.length || s.askDate ? `<tr class="sub${s.excluded ? ' off' : ''}"><td colspan="7">${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
 ${s.askDate ? `<div class="ask">Дата записана неоднозначно. Сейчас: <b>${s.askDate === 'mdy' ? 'месяц/день' : 'день/месяц'}</b>. <button class="btn sm ghost" data-s="order" data-id="${s.id}" data-v="${s.askDate === 'mdy' ? 'dmy' : 'mdy'}">Это ${s.askDate === 'mdy' ? 'день/месяц' : 'месяц/день'}</button></div>` : ''}</td></tr>` : ''}`; }).join('')}
 </tbody></table></div>
 ${ov.length ? `<p class="note">Пересечение периодов: ${ov.map(o => `${esc(S.sources.find(x => x.id === o.a).name)} и ${esc(S.sources.find(x => x.id === o.b).name)} (${dt(o.from)} — ${dt(o.to)})${o.sameConv ? ' — одна переписка, повторы убраны по id/времени' : ''}`).join('; ')}.</p>` : ''}
