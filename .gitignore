@@ -17,3 +17,13 @@ venv/
 # синтетические тестовые файлы (вымышленные данные)
 !tests/fixtures/*.html
 !tests/fixtures/*.csv
+
+# экспорты других мессенджеров
+WhatsApp Chat*
+Чат WhatsApp*
+_chat.txt
+message_*.json
+messages/
+your_instagram_activity/
+your_facebook_activity/
+Archive/
