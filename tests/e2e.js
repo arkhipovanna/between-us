@@ -18,8 +18,8 @@ const FX = n => path.join(__dirname, 'fixtures', n);
   ctx.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) errs.push('сеть: ' + r.url()); });
   p.on('dialog', d => d.accept());
   const tabs = async label => {
-    for (const t of await p.$$eval('#tabs button[data-tab]', x => x.map(b => b.dataset.tab))) { await p.click(`#tabs button[data-tab="${t}"]`); await p.waitForTimeout(120); }
-    console.log(`  ${label}: вкладок ${await p.$$eval('#tabs button', x => x.length)}`);
+    for (const t of await p.$$eval('#tabs button[data-tab]', x => x.map(b => b.dataset.tab))) { await p.evaluate(t => showTab(t), t); await p.waitForTimeout(120); }
+    console.log(`  ${label}: вкладок ${await p.$$eval('#tabs button[data-tab]', x => x.length)}`);
   };
   // все доступные кадры (не только колода) во всех форматах
   const overflow = async label => {
@@ -108,7 +108,7 @@ const FX = n => path.join(__dirname, 'fixtures', n);
   await p2.selectOption('#scRel', 'friendship');
   await p2.click('#build'); await p2.waitForSelector('#shell:not([hidden])', { timeout: 60000 });
   // очистка: в браузере ничего не остаётся
-  await p2.click('#shBack'); await p2.click('#sources .clearAll'); await p2.waitForTimeout(800);
+  await p2.click('#shBack'); await p2.click('#setup .clearAll'); await p2.waitForTimeout(800);
   const left = await p2.evaluate(() => [Imp.S.sources.length, Object.keys(localStorage).join(), typeof indexedDB !== 'undefined' && indexedDB.databases ? 0 : 0]);
   if (left[0] || left[1]) errs.push('после очистки остались данные: ' + left);
 

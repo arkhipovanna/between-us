@@ -315,3 +315,41 @@ tr.off{opacity:.5}
 .yoyhead em{font:800 30px/1 "Unbounded",sans-serif;font-style:normal;padding:6px 12px;border-radius:999px;background:color-mix(in oklab,#1F9D55 20%,transparent)}
 .yoyhead em.dn{background:color-mix(in oklab,#C62828 18%,transparent)}
 .yoyhead p{flex-basis:100%;margin:0;color:var(--ink2);font-size:14px}
+/* упрощённый первый экран */
+.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:pointer;font-weight:600}
+.lnk:hover{color:var(--c0)}
+.droplinks{text-align:center;color:var(--ink2);font-size:14px;margin:12px 0 0}
+.demo-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:20px;padding-top:18px;border-top:1.5px dashed color-mix(in oklab,var(--ink) 30%,transparent);font-size:14px;color:var(--ink2)}
+.demo-row .lnk{flex-basis:100%;text-align:center;font-size:13px;font-weight:500}
+/* участники: компактная таблица, правка по кнопке */
+#peoplePanel .tbl table.ppl td{padding:9px 10px}
+#peoplePanel td.who .me-tag,#peoplePanel td.who .cat-tag{margin-left:10px;white-space:nowrap}
+.cat-tag{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in oklab,var(--ink) 10%,transparent);font-size:12px;font-weight:700}
+#peoplePanel .ib.edit,#sources .ib{font-size:13px}
+#peoplePanel .ib{display:inline-flex;align-items:center;height:32px;padding:0 13px;border:2px solid color-mix(in oklab,var(--ink) 40%,transparent);border-radius:999px;background:transparent;color:var(--ink);font:700 13px/1 "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap}
+#peoplePanel .ib:hover,#peoplePanel tr.open .ib{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+#peoplePanel tr.open td{border-bottom:0;background:color-mix(in oklab,var(--c0) 6%,transparent)}
+#peoplePanel tr.sub td{background:color-mix(in oklab,var(--c0) 6%,transparent)}
+.pedit{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;padding:4px 0 10px 44px}
+.pedit label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.pedit select{min-width:13em;text-transform:none;letter-spacing:0;font-weight:500}
+.splits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--ink2)}
+.chip-x{border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:600 12px "JetBrains Mono",monospace;padding:4px 9px;cursor:pointer}
+.chip-x:hover{background:#C62828;border-color:#C62828;color:#fff}
+#sources .ib.del{width:34px;padding:0;justify-content:center;border-color:color-mix(in oklab,var(--ink) 35%,transparent)}
+.buildrow{margin-top:22px}
+.btn.big{font-size:18px;padding:16px 30px}
+.clearrow{margin:18px 0 0;font-size:13px;color:var(--ink2)}
+
+/* вкладки: главное + «Ещё» */
+.tabs{overflow:visible;flex-wrap:wrap}
+.more-tabs{position:relative}
+.tabs .mt-btn{border:2px solid color-mix(in oklab,var(--ink) 30%,transparent);padding:7px 14px}
+.tabs .mt-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mt-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:220px;display:flex;flex-direction:column;padding:8px;background:var(--paper);border:2px solid var(--ink);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.mt-menu[hidden]{display:none}
+.tabs .mt-menu button{text-align:left;border-radius:6px}
+.tabs .mt-menu button:hover{background:color-mix(in oklab,var(--ink) 10%,transparent)}
+#setup :is(select,input:not([type=radio]):not([type=checkbox]),textarea){font:inherit;font-size:15px;padding:9px 12px;border:2px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);box-sizing:border-box;max-width:100%}
+#setup select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+#setup option{background:var(--paper);color:var(--ink)}

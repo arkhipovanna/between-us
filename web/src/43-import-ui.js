@@ -72,7 +72,7 @@ const Imp = {
     src.entry = entry; src.opt = opt;
     const wa = res.convs.find(d => d.dateAmbiguous);
     if (wa) src.askDate = wa.dateOrder;
-    setStatus(src.status === 'ok' ? `Загружено: ${entry.name} — ${fmt(src.msgs)} ${plural(src.msgs, MSGS)}.` : `Не удалось: ${entry.name}. ${src.errors[0] || ''}`, src.status !== 'ok');
+    setStatus(src.status === 'ok' ? '' : `Не удалось: ${entry.name}. ${src.errors[0] || ''}`, src.status !== 'ok');
     return src;
   },
   async reimport(id, opt) {
@@ -115,7 +115,7 @@ const Imp = {
 <div class="tbl"><table><thead><tr><th>Мессенджер</th><th>Файл</th><th>Чатов</th><th>Сообщений</th><th>Людей</th><th>Период</th><th></th></tr></thead><tbody>
 ${S.sources.map(s => { const ppl = new Set(); s.convKeys.forEach(k => { const c = S.convs.get(k); if (c) c.members.forEach((_, m) => ppl.add(m)); });
   return `<tr class="${s.excluded ? 'off' : ''}"><td>${s.plat ? `<i class="pd" style="--c:${PLATFORMS[s.plat].color}"></i>${PLATFORMS[s.plat].name}` : '—'}</td><td class="fn"><span>${esc(s.name)}</span>${s.size ? `<small>${f1(s.size / 1048576)} МБ</small>` : ''} <em class="st ${s.status !== 'ok' ? 'bad' : s.excluded ? 'off' : 'ok'}">${s.status === 'ok' ? (s.excluded ? 'исключён' : 'готов') : 'ошибка'}</em></td><td>${s.convKeys.length}</td><td>${fmt(s.msgs)}</td><td>${ppl.size}</td><td class="per">${dt(s.from)} — ${dt(s.to)}${s.dupsRemoved ? `<small>повторов убрано: ${fmt(s.dupsRemoved)}</small>` : ''}</td>
-<td class="acts"><button class="ib" data-s="toggle" data-id="${s.id}" title="${s.excluded ? 'Снова учитывать в анализе' : 'Не учитывать в анализе (файл останется)'}">${s.excluded ? ICON.eye : ICON.eyeOff}<span>${s.excluded ? 'Вернуть' : 'Скрыть'}</span></button><button class="ib" data-s="re" data-id="${s.id}" title="Прочитать файл заново">${ICON.re}<span>Заново</span></button><button class="ib del" data-s="del" data-id="${s.id}" title="Удалить источник">${ICON.trash}<span>Удалить</span></button></td></tr>
+<td class="acts"><button class="ib del" data-s="del" data-id="${s.id}" title="Убрать этот файл" aria-label="Убрать ${esc(s.name)}">${ICON.trash}</button></td></tr>
 ${s.errors.length || s.warnings.length || s.askDate ? `<tr class="sub${s.excluded ? ' off' : ''}"><td colspan="7">${s.errors.map(e => `<div class="err">${esc(e)}</div>`).join('')}${s.warnings.map(w => `<div class="note">${esc(w)}</div>`).join('')}
 ${s.askDate ? `<div class="ask">Дата записана неоднозначно. Сейчас: <b>${s.askDate === 'mdy' ? 'месяц/день' : 'день/месяц'}</b>. <button class="btn sm ghost" data-s="order" data-id="${s.id}" data-v="${s.askDate === 'mdy' ? 'dmy' : 'mdy'}">Это ${s.askDate === 'mdy' ? 'день/месяц' : 'месяц/день'}</button></div>` : ''}</td></tr>` : ''}`; }).join('')}
 </tbody></table></div>
@@ -127,7 +127,7 @@ ${ov.length ? `<p class="note">Пересечение периодов: ${ov.map
 <li>Голосовых с неизвестной длительностью: ${fmt(q.durUnknown)}</li><li>Сообщений, где источник не сообщает о репостах: ${fmt(q.fwdUnknown)}</li><li>Удалённых сообщений: ${fmt(q.deleted)}</li></ul></details>
 ${sus.length ? `<details class="more" open><summary>Возможные повторы между мессенджерами (${S.suspects.filter(x => !x.decided).length})</summary><p class="note">Одинаковый текст от одного автора почти в одно время в разных мессенджерах. Удаляются только если вы подтвердите.</p>
 ${sus.map(x => `<div class="sus"><span>${PLATFORMS[x.a.plat].short} / ${PLATFORMS[x.b.plat].short}</span><q>${esc(snippet(x.a.text, 90))}</q><button class="btn sm ghost" data-s="dupyes" data-id="${x.id}">Это повтор</button><button class="btn sm ghost" data-s="dupno" data-id="${x.id}">Разные</button></div>`).join('')}</details>` : ''}
-<div class="actions"><button class="btn ghost sm" id="addMore">+ Добавить ещё файлы</button><button class="btn ghost sm clearAll">Очистить всё</button></div>`;
+<div class="actions"><button class="btn ghost sm" id="addMore">+ Добавить ещё файлы</button></div>`;
     host.onclick = e => {
       const b = e.target.closest('[data-s]'); if (!b) { if (e.target.id === 'addMore') $('#file').click(); if (e.target.classList.contains('clearAll')) clearAll(); return; }
       const id = b.dataset.id, a = b.dataset.s;
@@ -149,24 +149,28 @@ ${sus.map(x => `<div class="sus"><span>${PLATFORMS[x.a.plat].short} / ${PLATFORM
     const nm = pid => esc((P.get(pid) || {}).name || pid);
     const me = P.me();
     host.innerHTML = `<p class="kicker">шаг 3 · участники</p><h3>Кто есть кто</h3>
-<div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Нужно для режимов «Объединённая история» и «Вселенная». В итогах вы будете первым участником.</small></div></div>
+<div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Тогда вы будете первым в итогах и откроются режимы «с человеком» и «вселенная».</small></div></div>
 ${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span class="pair">${personAva(x.a)}${nm(x.a)} <b>⇄</b> ${personAva(x.b)}${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
-<div class="tbl"><table><thead><tr><th>Имя <small class="thn">— так и подпишем в итогах</small></th><th>Учётные записи</th><th>Сообщений</th><th>Переписок</th><th>Категория</th><th>Объединить с…</th></tr></thead><tbody>
-${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя"></td>
-<td>${[...p.ids].map(k => `<span class="idk" style="--pc:${PLATFORMS[k.split(':')[0]].color}"><i class="pd" style="--c:${PLATFORMS[k.split(':')[0]].color}"></i>${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)}${p.ids.size > 1 ? ` <button class="x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">✕</button>` : ''}</span>`).join(' ')}</td>
-<td>${fmt(s.n)}</td><td>${s.convs.length}</td>
-<td>${p.me ? '<span class="me-tag">это вы</span>' : `<select data-p="cat" data-id="${p.pid}"><option value="">—</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select>${p.cat === 'family' ? `<select data-p="kin" data-id="${p.pid}"><option value="">кто это?</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}`}</td>
-<td><select data-p="into" data-id="${p.pid}"><option value="">—</option>${list.filter(o => o !== p).slice(0, 200).map(o => `<option value="${o.pid}">${esc(o.name)} (${[...o.plats].map(x => PLATFORMS[x].short).join(',')})</option>`).join('')}</select></td></tr>`; }).join('')}
+<div class="tbl"><table class="ppl"><thead><tr><th>Имя <small class="thn">— так и подпишем в итогах</small></th><th>Где переписывались</th><th>Сообщений</th><th></th></tr></thead><tbody>
+${list.slice(0, this.showAll ? 300 : 12).map(p => { const s = st.get(p.pid), open = this.openPid === p.pid; return `<tr class="${open ? 'open' : ''}"><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя">${p.me ? '<span class="me-tag">это вы</span>' : p.cat ? `<span class="cat-tag">${esc(p.cat === 'family' && p.kin ? KIN[p.kin] : PERSON_CATS[p.cat])}</span>` : ''}</td>
+<td>${[...p.ids].map(k => `<span class="idk" style="--pc:${PLATFORMS[k.split(':')[0]].color}" title="${esc(k)}"><i class="pd" style="--c:${PLATFORMS[k.split(':')[0]].color}"></i>${PLATFORMS[k.split(':')[0]].name}</span>`).join(' ')}</td>
+<td>${fmt(s.n)}</td>
+<td class="acts"><button class="ib edit" data-p="open" data-id="${p.pid}" aria-expanded="${open}">${open ? 'Готово' : 'Изменить'}</button></td></tr>
+${open ? `<tr class="sub"><td colspan="4"><div class="pedit">
+${p.me ? '' : `<label>Кто это<select data-p="cat" data-id="${p.pid}"><option value="">не указано</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${p.cat === 'family' ? `<label>Родство<select data-p="kin" data-id="${p.pid}"><option value="">не указано</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}`}
+<label>Это тот же человек, что и…<select data-p="into" data-id="${p.pid}"><option value="">—</option>${list.filter(o => o !== p).slice(0, 200).map(o => `<option value="${o.pid}">${esc(o.name)} (${[...o.plats].map(x => PLATFORMS[x].short).join(',')})</option>`).join('')}</select></label>
+${p.ids.size > 1 ? `<div class="splits"><span>Склеено из:</span>${[...p.ids].map(k => `<button class="chip-x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)} ✕</button>`).join('')}</div>` : ''}
+</div></td></tr>` : ''}`; }).join('')}
 </tbody></table></div>
-<div class="actions">${P.undoStack.length ? `<button class="btn ghost sm" data-p="undo">↶ Отменить: ${esc(P.undoStack[P.undoStack.length - 1][0])}</button>` : ''}</div>
-<p class="note">Автоматически людей не объединяем: одинаковое имя — ещё не один человек. Список участников не сохраняется — после перезагрузки страницы его нужно будет собрать заново.</p>`;
+<div class="actions">${list.length > 12 ? `<button class="btn ghost sm" data-p="all">${this.showAll ? 'Свернуть' : `Показать всех (${list.length})`}</button>` : ''}${P.undoStack.length ? `<button class="btn ghost sm" data-p="undo">↶ Отменить: ${esc(P.undoStack[P.undoStack.length - 1][0])}</button>` : ''}</div>
+<p class="note">Одинаковое имя — ещё не один человек: объединяем только по вашему подтверждению. После перезагрузки страницы список нужно собрать заново.</p>`;
     host.onchange = e => {
       const t = e.target, a = t.dataset.p, id = t.dataset.id;
       if (t.id === 'impMe') { P.setMe(t.value || null); }
       else if (a === 'name') P.rename(id, t.value);
       else if (a === 'cat') P.setCat(id, t.value, null);
       else if (a === 'kin') P.setCat(id, 'family', t.value);
-      else if (a === 'into' && t.value) { P.merge(t.value, id); }
+      else if (a === 'into' && t.value) { P.merge(t.value, id); this.openPid = null; }
       else return;
       this.refresh();
     };
@@ -177,6 +181,8 @@ ${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td class="
       else if (a === 'dismiss') P.dismiss(b.dataset.a, b.dataset.b);
       else if (a === 'split') P.split(b.dataset.id, b.dataset.k);
       else if (a === 'undo') P.undo();
+      else if (a === 'open') this.openPid = this.openPid === b.dataset.id ? null : b.dataset.id;
+      else if (a === 'all') this.showAll = !this.showAll;
       this.refresh();
     };
   },
@@ -211,16 +217,14 @@ ${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td class="
 <div class="form">
 <div class="field wide"><label for="scTarget">${sc.kind === 'unified' ? 'С кем' : sc.kind === 'universe' ? 'Охват' : 'Переписка'}</label><select id="scTarget">${tg.map(([k, l]) => `<option value="${esc(k)}"${k === sc.target ? ' selected' : ''}>${l}</option>`).join('') || '<option>нет подходящих переписок</option>'}</select>
 ${sc.kind === 'universe' ? '<small>Переписки не склеиваются в «общий чат»: каждая считается отдельно, сводка — по людям.</small>' : ''}</div>
-<div class="field"><label for="scRel">Тип отношений</label><select id="scRel"><option value="">— выберите —</option>${Object.entries(RELS).map(([k, n]) => `<option value="${k}"${sc.rel === k ? ' selected' : ''}>${n}</option>`).join('')}</select><small>Определяет набор кадров. Программа не угадывает характер отношений — выбираете вы. Можно сменить потом без повторной загрузки.</small></div>
-<div class="field"><label for="scKnown">Дата знакомства (необязательно)</label><input type="date" id="scKnown" value="${esc(sc.known)}"></div>
+<div class="field"><label for="scRel">Тип отношений</label><select id="scRel"><option value="">— выберите —</option>${Object.entries(RELS).map(([k, n]) => `<option value="${k}"${sc.rel === k ? ' selected' : ''}>${n}</option>`).join('')}</select><small>От него зависят кадры. Можно сменить потом.</small></div>
 </div>`;
     host.onchange = e => {
       const t = e.target;
       if (t.name === 'scope') { sc.kind = t.value; sc.target = null; }
       else if (t.id === 'scTarget') sc.target = t.value;
       else if (t.id === 'scRel') sc.rel = t.value || null;
-      else if (t.id === 'scKnown') sc.known = t.value;
-      if (t.id !== 'scRel' && t.id !== 'scKnown') { this.renderScope(); }
+      if (t.id !== 'scRel') { this.renderScope(); }
       this.onScope();
     };
     $('#setup').hidden = !sc.target;

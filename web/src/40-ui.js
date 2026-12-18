@@ -59,6 +59,7 @@ async function build() {
   if (!keys.length) return;
   const sc = Imp.scope;
   if (!sc.rel) { setStatus('Выберите тип отношений на шаге 4 — от него зависит набор кадров.', true); $('#scRel').focus(); return; }
+  sc.known = $('#scKnown').value || '';
   const opt = readOptions();
   const P = Imp.S.people;
   if (opt.me && (!P.me() || P.me().pid !== opt.me)) P.setMe(opt.me);
@@ -123,17 +124,22 @@ const ALL_TABS = [['overview', 'Обзор'], ['analytics', 'Аналитика'
   ['memories', 'Воспоминания'], ['compare', 'Год к году'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['data', 'Данные'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
 let TABS = ALL_TABS;
 const TAB_WHEN = { history: M => M.soc && M.soc.hist, squad: M => M.soc && M.soc.group.people >= 3 && M.scope !== 'universe', universe: M => M.soc && M.soc.uni, noms: M => M.noms && M.noms.length, data: M => !!M.soc };
+// На виду — главное; остальное в «Ещё», чтобы не разбегались глаза
+const MAIN_TABS = new Set(['overview', 'history', 'squad', 'universe', 'compare', 'noms', 'present']);
 function renderTabs() {
   TABS = ALL_TABS.filter(([k]) => !TAB_WHEN[k] || TAB_WHEN[k](state.M));
-  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="false">${n}</button>`).join('');
+  const main = TABS.filter(([k]) => MAIN_TABS.has(k)), more = TABS.filter(([k]) => !MAIN_TABS.has(k));
+  $('#tabs').innerHTML = main.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="false">${n}</button>`).join('')
+    + (more.length ? `<div class="more-tabs"><button class="mt-btn" aria-haspopup="true" aria-expanded="false"><span>Ещё</span> ▾</button><div class="mt-menu" role="menu" hidden>${more.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="false">${n}</button>`).join('')}</div></div>` : '');
 }
 function showTab(t, force) {
   state.tab = t;
-  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  $$('#tabs button[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  const inMore = $(`#tabs .mt-menu button[data-tab="${t}"]`), mb = $('#tabs .mt-btn');
+  if (mb) { mb.classList.toggle('on', !!inMore); mb.querySelector('span').textContent = inMore ? inMore.textContent : 'Ещё'; mb.setAttribute('aria-expanded', 'false'); $('#tabs .mt-menu').hidden = true; }
   $$('.view').forEach(v => { v.hidden = v.id !== 'v-' + t; });
   const v = $('#v-' + t);
   if (force || !state.views[t]) { VIEWS[t](v); state.views[t] = true; }
-  const btn = $(`#tabs button[data-tab="${t}"]`); if (btn) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function refreshViews(except) { state.views = {}; showTab(state.tab, true); }
 
@@ -166,13 +172,18 @@ function init() {
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
   document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length && $('#shell').hidden) Imp.addFiles([...f]); });
   $('#demo').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('pair'); $('#period').value = 'all'; $('#title').value = ''; setStatus('Демо: вымышленная переписка Ани и Миши.'); await build(); }));
-  $('#demoUni').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('universe'); $('#period').value = 'all'; setStatus('Демо: вымышленные Telegram, WhatsApp и ВКонтакте. Проверьте участников и режим — и нажмите «Построить итоги».'); $('#sources').scrollIntoView({ behavior: 'smooth' }); }));
+  $('#demoUni').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('universe'); $('#period').value = 'all'; setStatus(''); $('#sources').scrollIntoView({ behavior: 'smooth' }); }));
   $('#period').addEventListener('change', () => { $('#customDates').hidden = $('#period').value !== 'custom'; });
   $('#build').addEventListener('click', build);
   $('#tz').innerHTML = `<option value="export">как в экспорте (время компьютера, где делали экспорт)</option>` + tzList().map(z => `<option value="${z}">${z}</option>`).join('');
   $('#tz').value = settings.tz; if (!$('#tz').value) $('#tz').value = 'export';
   $('#dayStart').value = String(settings.dayStart);
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+  $('#tabs').addEventListener('click', e => {
+    const mb = e.target.closest('.mt-btn');
+    if (mb) { const m = $('#tabs .mt-menu'); m.hidden = !m.hidden; mb.setAttribute('aria-expanded', String(!m.hidden)); return; }
+    const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab);
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.more-tabs')) { const m = $('#tabs .mt-menu'); if (m && !m.hidden) { m.hidden = true; $('#tabs .mt-btn').setAttribute('aria-expanded', 'false'); } } });
   $('#shBack').addEventListener('click', () => { $('#shell').hidden = true; $('#landing').hidden = false; window.scrollTo(0, 0); });
   $('#shPlay').addEventListener('click', () => openPresentation(0, false));
   // смена типа отношений без повторной загрузки и пересчёта: другой набор глав, пресет и стиль

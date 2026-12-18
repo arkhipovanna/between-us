@@ -146,7 +146,7 @@ cards.push(frame('midnight', 'помощь', `<div class="faq">
 <div class="q"><b>Спрашивает формат даты</b><span>WhatsApp пишет 03/04 — это 3 апреля или 4 марта? Нажми нужный вариант.</span></div>
 <div class="q"><b>Нет режима «с человеком»</b><span>Сначала отметь себя на шаге 12.</span></div>
 <div class="q"><b>Viber, Signal, iMessage</b><span>Напрямую пока нет. Таблицу .csv можно загрузить как «Другие».</span></div>
-<div class="q"><b>Хочу просто посмотреть</b><span>На первом экране нажми «Демо: пара» или «Демо: друзья».</span></div>
+<div class="q"><b>Хочу просто посмотреть</b><span>На первом экране нажми «Посмотреть пример».</span></div>
 </div>`, 'Готово? Поделись историей ♥'));
 
 const fontCss = [['Inter Tight', 'inter'], ['Unbounded', 'unbounded'], ['JetBrains Mono', 'jbmono']].flatMap(([f, k]) => ['cyr', 'lat'].map(r =>
