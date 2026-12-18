@@ -14,6 +14,9 @@ const DEMO_SQUAD = ['народ, кто сегодня?', 'го в бар в п�
   'опять опаздываешь', 'давайте на дачу в июле', 'голосуем: суббота или воскресенье', 'суббота', 'воскресенье', 'мне всё равно', 'ору', 'это было эпично', 'а помните, как мы заблудились в лесу?',
   'с днём рождения! 🎉', 'спасибо, друзья ❤️', 'кто за пиццу?', 'я!', 'держитесь там', 'горжусь вами', 'доброе утро, команда', 'спокойной ночи всем'];
 
+const DEMO_2026 = ['как там щенок?', 'щенок опять сгрыз тапки 😂', 'скинь фото щенка', 'переезд — это ад', 'коробки после переезда до сих пор стоят', 'новая квартира огонь',
+  'пойдёшь на йогу в четверг?', 'йога сегодня была жёсткая', 'я записалась на керамику', 'смотри, моя первая чашка с керамики', 'го на керамику вместе', 'щенок спит на клавиатуре'];
+
 function demoTimes(r, d0, d1, density) {
   const out = [];
   for (let day = d0; day <= d1; day += DAY) {
@@ -34,7 +37,15 @@ function makeDemoUniverse() {
   love.name = 'Миша'; love.id = 1002;
   const liza = { name: 'Лиза', type: 'personal_chat', id: 1003, messages: [] };
   let id = 1;
-  for (const t of demoTimes(r, Date.UTC(2025, 2, 1), Date.UTC(2026, 10, 30), 0.55)) {
+  // в 2026 году общение с Лизой оживает и появляются новые темы — чтобы в демо было что сравнить «год к году»
+  const r2 = rng(77), extra = new Set(demoTimes(r2, Date.UTC(2026, 0, 1), Date.UTC(2026, 10, 30), 0.4));
+  const base = demoTimes(r, Date.UTC(2025, 2, 1), Date.UTC(2026, 10, 30), 0.55);
+  for (const t of [...base, ...extra].sort((x, y) => x - y)) {
+    if (extra.has(t)) {
+      const who = r2() < 0.5 ? ME : LIZA;
+      liza.messages.push({ id: id++, type: 'message', date: iso(t), date_unixtime: ux(t), from: who.name, from_id: who.id, text: pick(r2, DEMO_2026) });
+      continue;
+    }
     const who = r() < 0.5 ? ME : LIZA, p = r();
     const m = { id: id++, type: 'message', date: iso(t), date_unixtime: ux(t), from: who.name, from_id: who.id, text: pick(r, DEMO_FRIEND.both) };
     if (p < 0.05) Object.assign(m, { text: '', file: 'voice.ogg', media_type: 'voice_message', duration_seconds: 5 + Math.floor(r() * 120) });

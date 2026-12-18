@@ -3,7 +3,7 @@
 // (выбирает пользователь) и есть данные. Кадр не показывается, если источник не сообщает нужных данных.
 
 const NEW_CHAPTERS = [
-  ['hist', 'История', 'Как всё складывалось'], ['plat', 'Мессенджеры', 'Где мы общались'],
+  ['hist', 'История', 'Как всё складывалось'], ['yoy', 'Год к году', 'Этот год против прошлого'], ['plat', 'Мессенджеры', 'Где мы общались'],
   ['friend', 'Дружба', 'Бро, подруга, легенда'], ['squad', 'Компания', 'Все вместе'],
   ['family', 'Семья', 'Свои люди'], ['uni', 'Вселенная', 'Все, с кем вы на связи'], ['noms', 'Номинации', 'И награда достаётся…'],
 ];
@@ -18,7 +18,7 @@ const relOk = (M, ch) => !CHAPTER_REL[ch] || CHAPTER_REL[ch].includes(M.rel || '
 // Расширение модели социальными данными (вызывается после buildModel)
 function extendModel(M, cfg) {
   M.rel = cfg.rel || 'love'; M.scope = cfg.scope || 'single'; M.soc = cfg.social || null; M.noms = cfg.noms || [];
-  M.knownSince = cfg.knownSince || null;
+  M.knownSince = cfg.knownSince || null; M.yoy = cfg.yoy || null;
   const all = Object.assign({}, cfg.allNames || {});
   if (M.soc) {
     const order = M.soc.group.list.map(p => p.sid);
@@ -64,7 +64,7 @@ F('hist-first', 'hist', 'Первое сообщение', {
 });
 F('hist-active', 'hist', 'Активные дни', {
   when: M => H_(M) && H_(M).spanDays >= 14, prefer: ['swiss', 'matcha'], anim: 'count',
-  body: c => { const h = H_(c.M); const p = h.activeDays / h.spanDays * 100; return { main: `${kick('дней с сообщениями')}${bigN(h.activeDays, `из ${fmt(h.spanDays)} — ${pct(p)}`)}`, viz: `<div class="sp" data-a="grow"><span style="--c:var(--pa);flex:${h.activeDays}"><b>${pct(p)}</b></span><span style="--c:var(--mut);flex:${Math.max(h.silentDays, 0.0001)}"><b></b></span></div>`, foot: `${fmt(h.silentDays)} ${plural(h.silentDays, DAYS)} без сообщений в экспорте — это не значит, что вы не общались: могли видеться или созваниваться.` }; },
+  body: c => { const h = H_(c.M); const p = h.activeDays / h.spanDays * 100; return { main: `${kick('дней с сообщениями')}${bigN(h.activeDays, `из ${fmt(h.spanDays)} — ${chgPct(p)}`)}`, viz: `<div class="sp" data-a="grow"><span style="--c:var(--pa);flex:${h.activeDays}"><b>${chgPct(p)}</b></span><span style="--c:var(--mut);flex:${Math.max(h.silentDays, 0.0001)}"><b></b></span></div>`, foot: `${fmt(h.silentDays)} ${plural(h.silentDays, DAYS)} без сообщений в экспорте — это не значит, что вы не общались: могли видеться или созваниваться.` }; },
 });
 F('hist-streak', 'hist', 'Самая длинная серия', {
   when: M => H_(M) && H_(M).streak[0] >= 3, prefer: ['electric', 'acid'], anim: 'count',
@@ -102,7 +102,7 @@ F('plat-count', 'plat', 'Сколько мессенджеров', {
 });
 F('plat-share', 'plat', 'Доли мессенджеров', {
   when: M => PL_(M), prefer: ['swiss', 'paper'], anim: 'slide',
-  body: c => { const l = PL_(c.M).list; return { main: `${kick('где больше всего сообщений')}${hl(platName(l[0].plat))}`, viz: hbars(l.map(p => [platName(p.plat), p.msgs, platCol(p.plat), pct(p.share)])) }; },
+  body: c => { const l = PL_(c.M).list; return { main: `${kick('где больше всего сообщений')}${hl(platName(l[0].plat))}`, viz: hbars(l.map(p => [platName(p.plat), p.msgs, platCol(p.plat), chgPct(p.share)])) }; },
 });
 F('plat-move', 'plat', 'Переезды', {
   when: M => PL_(M) && PL_(M).transitions.length >= 1, prefer: ['retro', 'ocean'], anim: 'slide',
@@ -181,7 +181,7 @@ F('sq-size', 'squad', 'Состав', {
 });
 F('sq-share', 'squad', 'Кто сколько пишет', {
   when: M => G_(M), prefer: ['swiss', 'paper'], anim: 'slide',
-  body: c => { const g = G_(c.M); const L = leaders(g.list, p => p.msgs); return { main: `${kick('голос чата')}${hl(L.who.map(p => an(c, p.sid)).join(' и '))}`, viz: hbars(topRows(c, g.list, p => p.msgs, 8).map((r, i) => [...r, pct(g.list[i].share)])), foot: g.people > 8 ? `и ещё ${g.people - 8} — все учтены в расчётах` : '' }; },
+  body: c => { const g = G_(c.M); const L = leaders(g.list, p => p.msgs); return { main: `${kick('голос чата')}${hl(L.who.map(p => an(c, p.sid)).join(' и '))}`, viz: hbars(topRows(c, g.list, p => p.msgs, 8).map((r, i) => [...r, chgPct(g.list[i].share)])), foot: g.people > 8 ? `и ещё ${g.people - 8} — все учтены в расчётах` : '' }; },
 });
 F('sq-starters', 'squad', 'Кто начинает разговоры', {
   when: M => G_(M), prefer: ['electric', 'ultramarine'], anim: 'slide',
@@ -257,7 +257,7 @@ F('uni-new', 'uni', 'Новые люди', {
 });
 F('uni-balance', 'uni', 'Где вы пишете больше', {
   when: M => U_(M) && U_(M).list.filter(p => p.total >= 50).length >= 2, prefer: ['lavender', 'paper'], anim: 'slide',
-  body: c => { const l = U_(c.M).list.filter(p => p.total >= 50 && p.myShare != null).sort((a, b) => b.myShare - a.myShare).slice(0, 6); return { main: `${kick('ваша доля сообщений в личных переписках')}${hl('Баланс')}`, viz: hbars(l.map(p => [an(c, p.pid), p.myShare, acol(c, p.pid), pct(p.myShare)])), foot: 'Больше 50% — вы пишете больше собеседника. Это не оценка отношений.' }; },
+  body: c => { const l = U_(c.M).list.filter(p => p.total >= 50 && p.myShare != null).sort((a, b) => b.myShare - a.myShare).slice(0, 6); return { main: `${kick('ваша доля сообщений в личных переписках')}${hl('Баланс')}`, viz: hbars(l.map(p => [an(c, p.pid), p.myShare, acol(c, p.pid), chgPct(p.myShare)])), foot: 'Больше 50% — вы пишете больше собеседника. Это не оценка отношений.' }; },
 });
 F('uni-plats', 'uni', 'Мессенджеры вселенной', {
   when: M => U_(M) && U_(M).plats.size >= 2, prefer: ['retro', 'electric'], anim: 'slide',
@@ -310,4 +310,42 @@ function galaxySvg(c, n = 12, opts = {}) {
 }
 
 // Обновить таблицу id → кадр
+
+// ── Этот год против прошлого ──
+const Y_ = M => M.yoy;
+const chgPct = ch => (ch == null ? 'новое' : `${ch > 0 ? '+' : '−'}${Math.round(Math.abs(ch) * 100)}%`);
+const yoyVerdict = ch => (ch == null ? 'впервые' : ch >= 0.1 ? 'больше, чем в прошлом году' : ch <= -0.1 ? 'меньше, чем в прошлом году' : 'почти как в прошлом году');
+F('yoy-main', 'yoy', 'Этот год против прошлого', {
+  when: M => !!Y_(M), prefer: ['acid', 'electric', 'tangerine'], anim: 'count',
+  body: c => { const Y = Y_(c.M), m = Y.main;
+    return { main: `${kick(`${Y.P} → ${Y.Y}`)}${bigT(chgPct(m.change), m.change != null && m.change < 0 ? 'dn' : 'up')}${hl(`сообщений в день — ${yoyVerdict(m.change)}`)}`,
+      viz: `<div class="yy" data-a="slide"><div style="--i:0"><small>${Y.P}</small><b>${f1(m.a)}</b><span>в день</span></div><div class="ar" style="--i:1">→</div><div style="--i:2"><small>${Y.Y}</small><b>${f1(m.b)}</b><span>в день</span></div></div>`,
+      foot: `В пересчёте на день, по всем загруженным сообщениям.${Y.cur.partial || Y.prev.partial ? ' Год покрыт экспортом не полностью — сравниваются только покрытые дни.' : ''}` }; },
+});
+F('yoy-grid', 'yoy', 'Что изменилось за год', {
+  when: M => Y_(M) && Y_(M).rows.filter(r => r.change != null && Math.abs(r.change) >= 0.05).length >= 2, prefer: ['swiss', 'midnight', 'paper'], anim: 'slide',
+  body: c => { const Y = Y_(c.M), rows = Y.rows.filter(r => r.change != null && Math.abs(r.change) >= 0.05).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 5);
+    return { main: `${kick(`${Y.P} → ${Y.Y}`)}${hl('Что изменилось за год')}`,
+      viz: `<div class="chg" data-a="slide">${rows.map((r, i) => `<div style="--i:${i}"><b class="${r.change > 0 ? 'up' : 'dn'}">${r.change > 0 ? '↑' : '↓'} ${Math.round(Math.abs(r.change) * 100)}%</b><span>${r.label}: ${r.f(r.a)} → ${r.f(r.b)}</span></div>`).join('')}</div>` }; },
+});
+F('yoy-words', 'yoy', 'Слова этого года', {
+  when: M => Y_(M) && Y_(M).newWords.length >= 3, prefer: ['lavender', 'butter', 'poppink'], anim: 'pop',
+  body: c => { const Y = Y_(c.M);
+    return { main: `${kick(`появились в ${Y.Y}`)}${hl('Слова этого года')}${chips(Y.newWords.slice(0, 6).map(x => esc(x[0])))}${Y.fadedWords.length >= 2 ? `${kick(`остались в ${Y.P}`)}${chips(Y.fadedWords.slice(0, 4).map(x => esc(x[0])), 'mut')}` : ''}`,
+      foot: 'Слова, которые в этом году звучали минимум в 3 раза чаще, чем в прошлом (с поправкой на объём переписки)' }; },
+});
+F('yoy-who', 'yoy', 'Кто стал писать больше', {
+  when: M => Y_(M) && !G_(M) && M.scope !== 'universe' && Y_(M).people.filter(p => p.a && p.b).length >= 2, prefer: ['romance', 'ocean', 'matcha'], anim: 'slide',
+  body: c => { const Y = Y_(c.M), ps = Y.people.filter(p => p.a && p.b).slice(0, 4);
+    const best = ps.slice().sort((p, q) => q.rb / q.ra - p.rb / p.ra)[0];
+    return { main: `${kick(`${Y.P} → ${Y.Y}`)}${hl(best.rb > best.ra * 1.05 ? `${c.pm(best.sid)}${an(c, best.sid)} пишет больше: ${chgPct(best.rb / best.ra - 1)}` : 'Оба пишут примерно как раньше')}`,
+      viz: hbars(ps.map(p => [an(c, p.sid), p.rb, acol(c, p.sid), `${f1(p.ra)} → ${f1(p.rb)} в день`])) }; },
+});
+F('yoy-people', 'yoy', 'Новые люди года', {
+  when: M => Y_(M) && (G_(M) || M.scope === 'universe') && (Y_(M).newPeople.length + Y_(M).closer.length) >= 2, prefer: ['matcha', 'ocean', 'cosmos'], anim: 'slide',
+  body: c => { const Y = Y_(c.M), rows = [...Y.newPeople.slice(0, 4).map(p => [an(c, p.sid), p.b, acol(c, p.sid), `новый · ${fmt(p.b)}`]), ...Y.closer.slice(0, 4).map(p => [an(c, p.sid), p.b, acol(c, p.sid), `${chgPct(p.rb / p.ra - 1)}`])].slice(0, 6);
+    return { main: `${kick(`${Y.Y}`)}${hl(Y.newPeople.length ? `${Y.newPeople.length} ${plural(Y.newPeople.length, ['новый человек', 'новых человека', 'новых человек'])} в переписке` : 'С кем стали общаться больше')}`,
+      viz: hbars(rows), foot: '«Новый» — не писал в прошлом году в загруженных переписках. Это не значит, что вы не были знакомы.' }; },
+});
+
 FRAMES.forEach(f => { FRAME_BY_ID[f.id] = f; });

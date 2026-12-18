@@ -475,6 +475,15 @@ body.squares #sq{display:block;padding:24px 0}
 .fr.fmt-169 .gx{max-height:640px}
 .fr.fmt-11 .nb div:nth-child(n+7),.fr.fmt-169 .nb div:nth-child(n+7){display:none}
 .fr.fmt-11 .q2,.fr.fmt-169 .q2{font-size:44px}
+/* этот год против прошлого */
+.fr .big.dn{color:color-mix(in srgb,var(--fg) 70%,var(--bg))}
+.fr .yy{display:flex;align-items:center;gap:40px;margin-top:10px}
+.fr .yy>div{display:flex;flex-direction:column;gap:4px}
+.fr .yy small{font-family:"JetBrains Mono",monospace;font-size:26px;letter-spacing:.06em;opacity:.7}
+.fr .yy b{font-family:"Unbounded",sans-serif;font-weight:800;font-size:92px;line-height:1;letter-spacing:-.04em}
+.fr .yy span{font-size:24px;opacity:.7}
+.fr .yy .ar{font-family:"Unbounded",sans-serif;font-size:80px;color:var(--hl,currentColor)}
+.fr .chips.mut span{opacity:.55;text-decoration:line-through;text-decoration-thickness:3px}
 </style>
 <style id="appcss">/* ═══════════ Оболочка приложения: вкладки, плеер, конструктор, викторина ═══════════ */
 .btn.sm{padding:7px 13px;font-size:13px}
@@ -787,6 +796,12 @@ tr.off{opacity:.5}
 .shrel::after{content:'';position:absolute;right:18px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
 .shrel:focus-within{outline:3px solid var(--c0);outline-offset:3px}
 .shrel select option{background:var(--paper);color:var(--ink)}
+.yoyhead{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+.yoyhead div{display:flex;flex-direction:column}.yoyhead small{font:700 12px "JetBrains Mono",monospace;color:var(--ink2)}
+.yoyhead b{font:800 44px/1 "Unbounded",sans-serif;letter-spacing:-.04em}.yoyhead span{font-size:32px;color:var(--ink2)}
+.yoyhead em{font:800 30px/1 "Unbounded",sans-serif;font-style:normal;padding:6px 12px;border-radius:999px;background:color-mix(in oklab,#1F9D55 20%,transparent)}
+.yoyhead em.dn{background:color-mix(in oklab,#C62828 18%,transparent)}
+.yoyhead p{flex-basis:100%;margin:0;color:var(--ink2);font-size:14px}
 </style>
 </head>
 <body>
@@ -3663,6 +3678,9 @@ const DEMO_SQUAD = ['народ, кто сегодня?', 'го в бар в п�
   'опять опаздываешь', 'давайте на дачу в июле', 'голосуем: суббота или воскресенье', 'суббота', 'воскресенье', 'мне всё равно', 'ору', 'это было эпично', 'а помните, как мы заблудились в лесу?',
   'с днём рождения! 🎉', 'спасибо, друзья ❤️', 'кто за пиццу?', 'я!', 'держитесь там', 'горжусь вами', 'доброе утро, команда', 'спокойной ночи всем'];
 
+const DEMO_2026 = ['как там щенок?', 'щенок опять сгрыз тапки 😂', 'скинь фото щенка', 'переезд — это ад', 'коробки после переезда до сих пор стоят', 'новая квартира огонь',
+  'пойдёшь на йогу в четверг?', 'йога сегодня была жёсткая', 'я записалась на керамику', 'смотри, моя первая чашка с керамики', 'го на керамику вместе', 'щенок спит на клавиатуре'];
+
 function demoTimes(r, d0, d1, density) {
   const out = [];
   for (let day = d0; day <= d1; day += DAY) {
@@ -3683,7 +3701,15 @@ function makeDemoUniverse() {
   love.name = 'Миша'; love.id = 1002;
   const liza = { name: 'Лиза', type: 'personal_chat', id: 1003, messages: [] };
   let id = 1;
-  for (const t of demoTimes(r, Date.UTC(2025, 2, 1), Date.UTC(2026, 10, 30), 0.55)) {
+  // в 2026 году общение с Лизой оживает и появляются новые темы — чтобы в демо было что сравнить «год к году»
+  const r2 = rng(77), extra = new Set(demoTimes(r2, Date.UTC(2026, 0, 1), Date.UTC(2026, 10, 30), 0.4));
+  const base = demoTimes(r, Date.UTC(2025, 2, 1), Date.UTC(2026, 10, 30), 0.55);
+  for (const t of [...base, ...extra].sort((x, y) => x - y)) {
+    if (extra.has(t)) {
+      const who = r2() < 0.5 ? ME : LIZA;
+      liza.messages.push({ id: id++, type: 'message', date: iso(t), date_unixtime: ux(t), from: who.name, from_id: who.id, text: pick(r2, DEMO_2026) });
+      continue;
+    }
     const who = r() < 0.5 ? ME : LIZA, p = r();
     const m = { id: id++, type: 'message', date: iso(t), date_unixtime: ux(t), from: who.name, from_id: who.id, text: pick(r, DEMO_FRIEND.both) };
     if (p < 0.05) Object.assign(m, { text: '', file: 'voice.ogg', media_type: 'voice_message', duration_seconds: 5 + Math.floor(r() * 120) });
@@ -3793,6 +3819,81 @@ function generateQuiz2(M, opt = {}) {
   const out = [];
   for (let i = 0; out.length < (opt.count || 10) && (base.length || social.length); i++) out.push((i % 3 === 2 && social.length) || !base.length ? social.shift() : base.shift());
   return out;
+}
+
+;
+// ── 19-yoy.js ──
+// ═══════════════════════════ «Этот год против прошлого» ═══════════════════════════
+// Выбранный год сравнивается с предыдущим по ВСЕМ сообщениям охвата (а не только по выбранному периоду).
+// Всё в пересчёте на день покрытия экспортом, чтобы неполный год сравнивался честно.
+// Покрытие года — дни года между первым и последним сообщением всего экспорта: отсутствие сообщений
+// за пределами экспорта не считается «тишиной».
+
+const YOY_MIN_DAYS = 60, YOY_MIN_MSGS = 50;
+
+function yoyCompare(parsed, R, opt = {}) {
+  const all = parsed.msgs.filter(m => !m.service && !m.fwd && m.sid !== '__svc' && m.sid !== 'unknown');
+  if (all.length < YOY_MIN_MSGS * 2) return null;
+  const firstDay = all[0].day, lastDay = all[all.length - 1].day;
+  const Y = /^\d{4}$/.test(String(opt.period || '')) ? +opt.period : dYear(lastDay), P = Y - 1;
+  const cover = y => { const a = Math.max(firstDay, dayOf(y, 0, 1)), b = Math.min(lastDay, dayOf(y, 11, 31)); return b >= a ? { a, b, days: b - a + 1 } : null; };
+  const cY = cover(Y), cP = cover(P);
+  if (!cY || !cP || cP.days < YOY_MIN_DAYS || cY.days < 30) return null;
+
+  const ignore = new Set((opt.ignore || []).map(norm));
+  const stat = cv => {
+    const S = { days: cv.days, msgs: 0, words: 0, voice: 0, photos: 0, night: 0, laugh: 0, q: 0, dayset: new Set(), per: new Counter(), w: new Counter(), streak: 0 };
+    for (const m of all) {
+      if (m.day < cv.a || m.day > cv.b) continue;
+      S.msgs++; S.words += m.rawToks.length; S.per.inc(m.sid); S.dayset.add(m.day);
+      if (m.media === 'voice_message' || m.media === 'video_message') S.voice++;
+      if (m.media === 'photo') S.photos++;
+      const h = new Date(m.t).getUTCHours(); if (h < 5) S.night++;
+      if (m.text.includes('?')) S.q++;
+      if (m.rawToks.some(t => LAUGH_TOKEN_RE.test(t) || LAUGH_TOKEN_RE.test(squeeze(t))) || emojis(m.text).some(e => LAUGH_EMOJI.has(first(e)))) S.laugh++;
+      for (const t of m.toks) if (t.length >= 3 && !/\d/.test(t) && !STOPWORDS.has(t) && !ignore.has(t) && !LAUGH_TOKEN_RE.test(t)) S.w.inc(t);
+    }
+    // самая длинная серия дней подряд
+    const ds = [...S.dayset].sort((a, b) => a - b); let run = 0;
+    ds.forEach((d, i) => { run = i && d === ds[i - 1] + 1 ? run + 1 : 1; if (run > S.streak) S.streak = run; });
+    S.active = S.dayset.size;
+    return S;
+  };
+  const A = stat(cP), B = stat(cY);
+  if (A.msgs < YOY_MIN_MSGS || B.msgs < 10) return null;
+
+  const per = (S, k) => S[k] / Math.max(S.days, 1);
+  const ch = (a, b) => (a > 0 ? b / a - 1 : null);
+  const rows = [
+    { k: 'perday', label: 'сообщений в день', a: per(A, 'msgs'), b: per(B, 'msgs'), f: f1 },
+    { k: 'active', label: 'дней на связи', a: A.active / A.days, b: B.active / B.days, f: v => Math.round(v * 100) + '%' },
+    { k: 'len', label: 'слов в сообщении', a: A.words / A.msgs, b: B.words / B.msgs, f: f1 },
+    { k: 'streak', label: 'дней подряд — рекорд', a: A.streak, b: B.streak, f: fmt, abs: true },
+    { k: 'laugh', label: 'смеха в день', a: per(A, 'laugh'), b: per(B, 'laugh'), f: f1 },
+    { k: 'night', label: 'ночных (00–05) в день', a: per(A, 'night'), b: per(B, 'night'), f: f1 },
+    { k: 'voice', label: 'голосовых в день', a: per(A, 'voice'), b: per(B, 'voice'), f: f1 },
+    { k: 'photos', label: 'фото в день', a: per(A, 'photos'), b: per(B, 'photos'), f: f1 },
+    { k: 'q', label: 'вопросов в день', a: per(A, 'q'), b: per(B, 'q'), f: f1 },
+  ].filter(r => r.a > 0 || r.b > 0).map(r => Object.assign(r, { change: ch(r.a, r.b) }));
+
+  // слова года: заметно чаще, чем в прошлом году (с поправкой на объём), и наоборот
+  const nA = Math.max(1, A.w.total()), nB = Math.max(1, B.w.total());
+  const lift = (w, X, nX, Z, nZ) => ((X.g(w) + 1) / nX) / ((Z.g(w) + 1) / nZ);
+  const pick = (X, nX, Z, nZ) => X.most(400).filter(([w, c]) => c >= 4 && lift(w, X, nX, Z, nZ) >= 3).sort((p, q) => q[1] * lift(q[0], X, nX, Z, nZ) - p[1] * lift(p[0], X, nX, Z, nZ)).slice(0, 8);
+  const newWords = pick(B.w, nB, A.w, nA), fadedWords = pick(A.w, nA, B.w, nB);
+
+  // люди: доля каждого в прошлом и этом году; новые лица (были 0 сообщений в прошлом году)
+  const sids = new Set([...A.per.keys(), ...B.per.keys()]);
+  const people = [...sids].map(s => ({ sid: s, a: A.per.g(s), b: B.per.g(s), ra: A.per.g(s) / A.days, rb: B.per.g(s) / B.days }))
+    .sort((p, q) => q.b - p.b);
+  const me = opt.me || null;
+  const newPeople = people.filter(p => p.sid !== me && p.a === 0 && p.b >= 20).slice(0, 8);
+  const closer = people.filter(p => p.sid !== me && p.a >= 20 && p.rb > p.ra * 1.5).sort((p, q) => q.rb / q.ra - p.rb / p.ra).slice(0, 5);
+  const main = rows[0];
+  return {
+    Y, P, prev: { days: A.days, msgs: A.msgs, partial: A.days < 300 }, cur: { days: B.days, msgs: B.msgs, partial: B.days < 300 },
+    rows, main, newWords, fadedWords, people, newPeople, closer,
+  };
 }
 
 ;
@@ -4324,7 +4425,7 @@ F('timeline', 'story', 'История', {
   body: c => ({ main: `${kick('история')}`, viz: `<ol class="tl" data-a="slide">${c.M.tl.slice(0, 7).map((e, i) => `<li style="--i:${i}"><time>${e.day != null ? fdate(e.day, true) : ''}</time><b>${esc(e.title)}</b>${e.text ? `<span>${esc(e.text)}</span>` : ''}</li>`).join('')}</ol>` }),
 });
 F('changes', 'story', 'Как всё изменилось', {
-  prefer: ['acid', 'swiss', 'electric'], anim: 'slide', when: M => !!M.cmp,
+  prefer: ['acid', 'swiss', 'electric'], anim: 'slide', when: M => !!M.cmp && !M.yoy,
   body: c => {
     const C = c.M.cmp, lbl = { msgs: 'сообщений в день', words: 'слов в день', love: 'признаний', laugh: 'смеха', cute: 'нежностей', night: 'ночных сообщений', voice: 'голосовых' };
     const rows = C.metrics.filter(m => m.change != null && Math.abs(m.change) >= 0.05).slice(0, 5);
@@ -4418,7 +4519,7 @@ function renderFrame(M, it, o) {
 // (выбирает пользователь) и есть данные. Кадр не показывается, если источник не сообщает нужных данных.
 
 const NEW_CHAPTERS = [
-  ['hist', 'История', 'Как всё складывалось'], ['plat', 'Мессенджеры', 'Где мы общались'],
+  ['hist', 'История', 'Как всё складывалось'], ['yoy', 'Год к году', 'Этот год против прошлого'], ['plat', 'Мессенджеры', 'Где мы общались'],
   ['friend', 'Дружба', 'Бро, подруга, легенда'], ['squad', 'Компания', 'Все вместе'],
   ['family', 'Семья', 'Свои люди'], ['uni', 'Вселенная', 'Все, с кем вы на связи'], ['noms', 'Номинации', 'И награда достаётся…'],
 ];
@@ -4433,7 +4534,7 @@ const relOk = (M, ch) => !CHAPTER_REL[ch] || CHAPTER_REL[ch].includes(M.rel || '
 // Расширение модели социальными данными (вызывается после buildModel)
 function extendModel(M, cfg) {
   M.rel = cfg.rel || 'love'; M.scope = cfg.scope || 'single'; M.soc = cfg.social || null; M.noms = cfg.noms || [];
-  M.knownSince = cfg.knownSince || null;
+  M.knownSince = cfg.knownSince || null; M.yoy = cfg.yoy || null;
   const all = Object.assign({}, cfg.allNames || {});
   if (M.soc) {
     const order = M.soc.group.list.map(p => p.sid);
@@ -4479,7 +4580,7 @@ F('hist-first', 'hist', 'Первое сообщение', {
 });
 F('hist-active', 'hist', 'Активные дни', {
   when: M => H_(M) && H_(M).spanDays >= 14, prefer: ['swiss', 'matcha'], anim: 'count',
-  body: c => { const h = H_(c.M); const p = h.activeDays / h.spanDays * 100; return { main: `${kick('дней с сообщениями')}${bigN(h.activeDays, `из ${fmt(h.spanDays)} — ${pct(p)}`)}`, viz: `<div class="sp" data-a="grow"><span style="--c:var(--pa);flex:${h.activeDays}"><b>${pct(p)}</b></span><span style="--c:var(--mut);flex:${Math.max(h.silentDays, 0.0001)}"><b></b></span></div>`, foot: `${fmt(h.silentDays)} ${plural(h.silentDays, DAYS)} без сообщений в экспорте — это не значит, что вы не общались: могли видеться или созваниваться.` }; },
+  body: c => { const h = H_(c.M); const p = h.activeDays / h.spanDays * 100; return { main: `${kick('дней с сообщениями')}${bigN(h.activeDays, `из ${fmt(h.spanDays)} — ${chgPct(p)}`)}`, viz: `<div class="sp" data-a="grow"><span style="--c:var(--pa);flex:${h.activeDays}"><b>${chgPct(p)}</b></span><span style="--c:var(--mut);flex:${Math.max(h.silentDays, 0.0001)}"><b></b></span></div>`, foot: `${fmt(h.silentDays)} ${plural(h.silentDays, DAYS)} без сообщений в экспорте — это не значит, что вы не общались: могли видеться или созваниваться.` }; },
 });
 F('hist-streak', 'hist', 'Самая длинная серия', {
   when: M => H_(M) && H_(M).streak[0] >= 3, prefer: ['electric', 'acid'], anim: 'count',
@@ -4517,7 +4618,7 @@ F('plat-count', 'plat', 'Сколько мессенджеров', {
 });
 F('plat-share', 'plat', 'Доли мессенджеров', {
   when: M => PL_(M), prefer: ['swiss', 'paper'], anim: 'slide',
-  body: c => { const l = PL_(c.M).list; return { main: `${kick('где больше всего сообщений')}${hl(platName(l[0].plat))}`, viz: hbars(l.map(p => [platName(p.plat), p.msgs, platCol(p.plat), pct(p.share)])) }; },
+  body: c => { const l = PL_(c.M).list; return { main: `${kick('где больше всего сообщений')}${hl(platName(l[0].plat))}`, viz: hbars(l.map(p => [platName(p.plat), p.msgs, platCol(p.plat), chgPct(p.share)])) }; },
 });
 F('plat-move', 'plat', 'Переезды', {
   when: M => PL_(M) && PL_(M).transitions.length >= 1, prefer: ['retro', 'ocean'], anim: 'slide',
@@ -4596,7 +4697,7 @@ F('sq-size', 'squad', 'Состав', {
 });
 F('sq-share', 'squad', 'Кто сколько пишет', {
   when: M => G_(M), prefer: ['swiss', 'paper'], anim: 'slide',
-  body: c => { const g = G_(c.M); const L = leaders(g.list, p => p.msgs); return { main: `${kick('голос чата')}${hl(L.who.map(p => an(c, p.sid)).join(' и '))}`, viz: hbars(topRows(c, g.list, p => p.msgs, 8).map((r, i) => [...r, pct(g.list[i].share)])), foot: g.people > 8 ? `и ещё ${g.people - 8} — все учтены в расчётах` : '' }; },
+  body: c => { const g = G_(c.M); const L = leaders(g.list, p => p.msgs); return { main: `${kick('голос чата')}${hl(L.who.map(p => an(c, p.sid)).join(' и '))}`, viz: hbars(topRows(c, g.list, p => p.msgs, 8).map((r, i) => [...r, chgPct(g.list[i].share)])), foot: g.people > 8 ? `и ещё ${g.people - 8} — все учтены в расчётах` : '' }; },
 });
 F('sq-starters', 'squad', 'Кто начинает разговоры', {
   when: M => G_(M), prefer: ['electric', 'ultramarine'], anim: 'slide',
@@ -4672,7 +4773,7 @@ F('uni-new', 'uni', 'Новые люди', {
 });
 F('uni-balance', 'uni', 'Где вы пишете больше', {
   when: M => U_(M) && U_(M).list.filter(p => p.total >= 50).length >= 2, prefer: ['lavender', 'paper'], anim: 'slide',
-  body: c => { const l = U_(c.M).list.filter(p => p.total >= 50 && p.myShare != null).sort((a, b) => b.myShare - a.myShare).slice(0, 6); return { main: `${kick('ваша доля сообщений в личных переписках')}${hl('Баланс')}`, viz: hbars(l.map(p => [an(c, p.pid), p.myShare, acol(c, p.pid), pct(p.myShare)])), foot: 'Больше 50% — вы пишете больше собеседника. Это не оценка отношений.' }; },
+  body: c => { const l = U_(c.M).list.filter(p => p.total >= 50 && p.myShare != null).sort((a, b) => b.myShare - a.myShare).slice(0, 6); return { main: `${kick('ваша доля сообщений в личных переписках')}${hl('Баланс')}`, viz: hbars(l.map(p => [an(c, p.pid), p.myShare, acol(c, p.pid), chgPct(p.myShare)])), foot: 'Больше 50% — вы пишете больше собеседника. Это не оценка отношений.' }; },
 });
 F('uni-plats', 'uni', 'Мессенджеры вселенной', {
   when: M => U_(M) && U_(M).plats.size >= 2, prefer: ['retro', 'electric'], anim: 'slide',
@@ -4725,6 +4826,44 @@ function galaxySvg(c, n = 12, opts = {}) {
 }
 
 // Обновить таблицу id → кадр
+
+// ── Этот год против прошлого ──
+const Y_ = M => M.yoy;
+const chgPct = ch => (ch == null ? 'новое' : `${ch > 0 ? '+' : '−'}${Math.round(Math.abs(ch) * 100)}%`);
+const yoyVerdict = ch => (ch == null ? 'впервые' : ch >= 0.1 ? 'больше, чем в прошлом году' : ch <= -0.1 ? 'меньше, чем в прошлом году' : 'почти как в прошлом году');
+F('yoy-main', 'yoy', 'Этот год против прошлого', {
+  when: M => !!Y_(M), prefer: ['acid', 'electric', 'tangerine'], anim: 'count',
+  body: c => { const Y = Y_(c.M), m = Y.main;
+    return { main: `${kick(`${Y.P} → ${Y.Y}`)}${bigT(chgPct(m.change), m.change != null && m.change < 0 ? 'dn' : 'up')}${hl(`сообщений в день — ${yoyVerdict(m.change)}`)}`,
+      viz: `<div class="yy" data-a="slide"><div style="--i:0"><small>${Y.P}</small><b>${f1(m.a)}</b><span>в день</span></div><div class="ar" style="--i:1">→</div><div style="--i:2"><small>${Y.Y}</small><b>${f1(m.b)}</b><span>в день</span></div></div>`,
+      foot: `В пересчёте на день, по всем загруженным сообщениям.${Y.cur.partial || Y.prev.partial ? ' Год покрыт экспортом не полностью — сравниваются только покрытые дни.' : ''}` }; },
+});
+F('yoy-grid', 'yoy', 'Что изменилось за год', {
+  when: M => Y_(M) && Y_(M).rows.filter(r => r.change != null && Math.abs(r.change) >= 0.05).length >= 2, prefer: ['swiss', 'midnight', 'paper'], anim: 'slide',
+  body: c => { const Y = Y_(c.M), rows = Y.rows.filter(r => r.change != null && Math.abs(r.change) >= 0.05).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 5);
+    return { main: `${kick(`${Y.P} → ${Y.Y}`)}${hl('Что изменилось за год')}`,
+      viz: `<div class="chg" data-a="slide">${rows.map((r, i) => `<div style="--i:${i}"><b class="${r.change > 0 ? 'up' : 'dn'}">${r.change > 0 ? '↑' : '↓'} ${Math.round(Math.abs(r.change) * 100)}%</b><span>${r.label}: ${r.f(r.a)} → ${r.f(r.b)}</span></div>`).join('')}</div>` }; },
+});
+F('yoy-words', 'yoy', 'Слова этого года', {
+  when: M => Y_(M) && Y_(M).newWords.length >= 3, prefer: ['lavender', 'butter', 'poppink'], anim: 'pop',
+  body: c => { const Y = Y_(c.M);
+    return { main: `${kick(`появились в ${Y.Y}`)}${hl('Слова этого года')}${chips(Y.newWords.slice(0, 6).map(x => esc(x[0])))}${Y.fadedWords.length >= 2 ? `${kick(`остались в ${Y.P}`)}${chips(Y.fadedWords.slice(0, 4).map(x => esc(x[0])), 'mut')}` : ''}`,
+      foot: 'Слова, которые в этом году звучали минимум в 3 раза чаще, чем в прошлом (с поправкой на объём переписки)' }; },
+});
+F('yoy-who', 'yoy', 'Кто стал писать больше', {
+  when: M => Y_(M) && !G_(M) && M.scope !== 'universe' && Y_(M).people.filter(p => p.a && p.b).length >= 2, prefer: ['romance', 'ocean', 'matcha'], anim: 'slide',
+  body: c => { const Y = Y_(c.M), ps = Y.people.filter(p => p.a && p.b).slice(0, 4);
+    const best = ps.slice().sort((p, q) => q.rb / q.ra - p.rb / p.ra)[0];
+    return { main: `${kick(`${Y.P} → ${Y.Y}`)}${hl(best.rb > best.ra * 1.05 ? `${c.pm(best.sid)}${an(c, best.sid)} пишет больше: ${chgPct(best.rb / best.ra - 1)}` : 'Оба пишут примерно как раньше')}`,
+      viz: hbars(ps.map(p => [an(c, p.sid), p.rb, acol(c, p.sid), `${f1(p.ra)} → ${f1(p.rb)} в день`])) }; },
+});
+F('yoy-people', 'yoy', 'Новые люди года', {
+  when: M => Y_(M) && (G_(M) || M.scope === 'universe') && (Y_(M).newPeople.length + Y_(M).closer.length) >= 2, prefer: ['matcha', 'ocean', 'cosmos'], anim: 'slide',
+  body: c => { const Y = Y_(c.M), rows = [...Y.newPeople.slice(0, 4).map(p => [an(c, p.sid), p.b, acol(c, p.sid), `новый · ${fmt(p.b)}`]), ...Y.closer.slice(0, 4).map(p => [an(c, p.sid), p.b, acol(c, p.sid), `${chgPct(p.rb / p.ra - 1)}`])].slice(0, 6);
+    return { main: `${kick(`${Y.Y}`)}${hl(Y.newPeople.length ? `${Y.newPeople.length} ${plural(Y.newPeople.length, ['новый человек', 'новых человека', 'новых человек'])} в переписке` : 'С кем стали общаться больше')}`,
+      viz: hbars(rows), foot: '«Новый» — не писал в прошлом году в загруженных переписках. Это не значит, что вы не были знакомы.' }; },
+});
+
 FRAMES.forEach(f => { FRAME_BY_ID[f.id] = f; });
 
 ;
@@ -5372,16 +5511,16 @@ const PRESETS = {
   fun: { name: 'Забавные факты', ids: ['cover', 'laugh', 'emoji', 'night', 'record-day', 'fillers', 'phrases', 'questions', 'stickers', 'grammar', 'conversation', 'final'] },
   dry: { name: 'Сухая статистика', ids: ['cover', 'total', 'who-more', 'words', 'scale', 'days', 'peak-hour', 'weekday', 'best-month', 'first-daily', 'reply-speed', 'streak', 'silence', 'photos', 'voice', 'calls', 'evolution', 'final'] },
   story: { name: 'История отношений', chapters: true, ids: ['cover', 'intro', 'days', 'love-first', 'streak', 'silence', 'conversation', 'timeline', 'evolution', 'changes', 'memory', 'couple-language', 'final'] },
-  short: { name: 'Коротко для соцсетей', ids: ['cover', 'total', 'days', 'peak-hour', 'love-total', 'cute-word', 'laugh', 'word-of-year', 'final'] },
-  years: { name: 'Сравнение годов', ids: ['cover', 'total', 'evolution', 'changes', 'best-month', 'love-days', 'topics', 'final'] },
+  short: { name: 'Коротко для соцсетей', ids: ['cover', 'total', 'days', 'peak-hour', 'love-total', 'cute-word', 'laugh', 'word-of-year', 'yoy-main', 'final'] },
+  years: { name: 'Этот год против прошлого', ids: ['cover', 'yoy-main', 'yoy-grid', 'yoy-words', 'yoy-who', 'yoy-people', 'total', 'evolution', 'changes', 'best-month', 'love-days', 'topics', 'final'] },
   // v2.1
-  friendship: { name: 'Friendship Wrapped', chapters: true, rel: 'friendship', ids: ['cover', 'intro', 'total', 'who-more', 'hist-span', 'hist-streak', 'fr-nick', 'fr-nick-who', 'fr-nick-new', 'fr-support', 'fr-plans', 'fr-memory', 'fr-podcast', 'laugh', 'couple-language', 'nom-board', 'final'] },
+  friendship: { name: 'Friendship Wrapped', chapters: true, rel: 'friendship', ids: ['cover', 'intro', 'total', 'who-more', 'hist-span', 'hist-streak', 'fr-nick', 'fr-nick-who', 'fr-nick-new', 'fr-support', 'fr-plans', 'fr-memory', 'fr-podcast', 'laugh', 'couple-language', 'nom-board', 'yoy-main', 'final'] },
   bff: { name: 'Лучшие моменты дружбы', ids: ['cover', 'hist-first', 'fr-memory', 'fr-otd', 'fr-plans', 'fr-support', 'laugh', 'memory', 'final'] },
-  squad: { name: 'Squad Wrapped', chapters: true, rel: 'squad', ids: ['cover', 'intro', 'total', 'sq-size', 'sq-share', 'sq-starters', 'sq-night', 'sq-media', 'sq-replies', 'sq-reacts', 'sq-galaxy', 'sq-pairs', 'sq-laugh', 'peak-hour', 'nom-board', 'nom', 'final'] },
+  squad: { name: 'Squad Wrapped', chapters: true, rel: 'squad', ids: ['cover', 'intro', 'total', 'sq-size', 'sq-share', 'sq-starters', 'sq-night', 'sq-media', 'sq-replies', 'sq-reacts', 'sq-galaxy', 'sq-pairs', 'sq-laugh', 'peak-hour', 'nom-board', 'nom', 'yoy-main', 'final'] },
   awards: { name: 'Церемония номинаций', chapters: false, ids: ['cover', 'nom-board', 'nom', 'final'] },
   galaxy: { name: 'Галактика друзей', ids: ['cover', 'sq-size', 'sq-galaxy', 'sq-pairs', 'sq-replies', 'sq-reacts', 'final'] },
-  family: { name: 'Family Wrapped', chapters: true, rel: 'family', ids: ['cover', 'intro', 'total', 'days', 'fam-roles', 'fam-care', 'fam-greet', 'fam-calls', 'fr-support', 'hist-span', 'hist-years', 'memory', 'final'] },
-  universe: { name: 'Social Universe', chapters: true, ids: ['cover', 'uni-size', 'uni-top', 'uni-circle', 'uni-new', 'uni-balance', 'uni-plats', 'uni-longest', 'uni-groups', 'plat-move', 'hist-years', 'final'] },
+  family: { name: 'Family Wrapped', chapters: true, rel: 'family', ids: ['cover', 'intro', 'total', 'days', 'fam-roles', 'fam-care', 'fam-greet', 'fam-calls', 'fr-support', 'hist-span', 'hist-years', 'memory', 'yoy-main', 'final'] },
+  universe: { name: 'Social Universe', chapters: true, ids: ['cover', 'uni-size', 'uni-top', 'uni-circle', 'uni-new', 'uni-balance', 'uni-plats', 'uni-longest', 'uni-groups', 'plat-move', 'hist-years', 'yoy-main', 'final'] },
   history: { name: 'Вся история', chapters: true, ids: ['cover', 'hist-span', 'hist-known', 'hist-first', 'hist-active', 'hist-streak', 'hist-gap', 'hist-resume', 'hist-sessions', 'hist-peak', 'hist-years', 'hist-weekday', 'plat-start', 'plat-move', 'final'] },
   platforms: { name: 'Сравнение мессенджеров', ids: ['cover', 'plat-count', 'plat-share', 'plat-start', 'plat-move', 'plat-style', 'plat-media', 'final'] },
   memories: { name: 'Воспоминания', ids: ['cover', 'hist-first', 'fr-otd', 'fr-memory', 'memory', 'hist-resume', 'final'] },
@@ -5710,7 +5849,7 @@ async function exportVideo(slides, fmtKey, secPer = 3, progress) {
 // и чувствительные темы — во всех форматах, включая JSON и CSV.
 
 const SENSITIVE_TOPICS = new Set(['Здоровье', 'Финансы', 'Отношения', 'Семья']);
-const SAFE_HIDE_FRAMES = new Set(['fr-nick', 'fr-nick-who', 'fr-nick-new', 'fr-nick-gone', 'fam-roles', 'hist-first', 'fr-otd', 'fr-memory', 'cute-word', 'cute-who', 'tender-words']);
+const SAFE_HIDE_FRAMES = new Set(['fr-nick', 'fr-nick-who', 'fr-nick-new', 'fr-nick-gone', 'fam-roles', 'hist-first', 'fr-otd', 'fr-memory', 'cute-word', 'cute-who', 'tender-words', 'yoy-words']);
 
 // Обезличенная модель для публикации: те же расчёты, другие подписи
 function safeModel(M) {
@@ -5855,6 +5994,7 @@ async function build() {
     state.R.chatName = state.parsed.chatName || '';
     busy('Социальная аналитика…', 0.85); await nextFrame();
     state.social = buildSocial(Imp.S, state.parsed, state.R, { scope: sc.kind, rel: sc.rel, knownSince: sc.known || null });
+    state.yoy = yoyCompare(state.parsed, state.R, opt);
     state.noms = sc.kind === 'universe' ? [] : nominations(state.parsed, state.R, state.social, settings.hiddenNoms || []);
     state.allNames = Object.assign({}, state.parsed.names, names);
     busy('Собираю кадры…', 0.95); await nextFrame();
@@ -5884,7 +6024,7 @@ async function fontsReady() {
 const FINAL_BY_REL = { love: 'спасибо, что ты есть', friendship: 'спасибо, что ты рядом', family: 'люблю вас', squad: 'лучшая компания', work: 'отличная работа', universal: 'спасибо за этот год' };
 function rebuildModel() {
   state.M = buildModel(state.R, { lemma: settings.lemma, anon: settings.anon, quotes: settings.quotes, title: state.opt.title, final: state.opt.final || FINAL_BY_REL[Imp.scope.rel] || '', metrics: settings.metrics, hidden: hiddenIds() });
-  extendModel(state.M, { rel: Imp.scope.rel, scope: Imp.scope.kind, social: state.social, noms: state.noms, allNames: state.allNames, knownSince: Imp.scope.known || null });
+  extendModel(state.M, { rel: Imp.scope.rel, scope: Imp.scope.kind, social: state.social, noms: state.noms, allNames: state.allNames, knownSince: Imp.scope.known || null, yoy: state.yoy });
   state.views = {};
 }
 // Пересчёт после смены словарей, времени или скрытых сообщений (без повторной загрузки файла).
@@ -5898,7 +6038,7 @@ function renderShellHead() {
   $('#shMeta').textContent = `${fmt(R.total)} ${plural(R.total, MSGS)} · ${fdate(R.start, true)} — ${fdate(R.end, true)}${state.demo ? ' · ДЕМО: вымышленные данные' : ''}`;
 }
 const ALL_TABS = [['overview', 'Обзор'], ['analytics', 'Аналитика'], ['history', 'История'], ['squad', 'Компания'], ['universe', 'Вселенная'], ['noms', 'Номинации'], ['calendar', 'Календарь'], ['lingo', 'Лингвистика'], ['topics', 'Темы и эмоции'],
-  ['memories', 'Воспоминания'], ['compare', 'Сравнение годов'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['data', 'Данные'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
+  ['memories', 'Воспоминания'], ['compare', 'Год к году'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['data', 'Данные'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
 let TABS = ALL_TABS;
 const TAB_WHEN = { history: M => M.soc && M.soc.hist, squad: M => M.soc && M.soc.group.people >= 3 && M.scope !== 'universe', universe: M => M.soc && M.soc.uni, noms: M => M.noms && M.noms.length, data: M => !!M.soc };
 function renderTabs() {
@@ -6131,7 +6271,14 @@ ${block('Скрытые сообщения', `<p>Скрыто: <b>${hidden.size}
     }
     const mx = Math.max(1e-9, ...evo.map(e => e.perDay[metric]));
     const chart = `<div class="evo">${evo.map(e => `<div class="${e.partial ? 'pt' : ''}" data-tip="${esc(e.label)}\n${f2(e.perDay[metric])} в день${e.partial ? '\nнеполный период' : ''}"><i style="height:${(e.perDay[metric] / mx * 100).toFixed(1)}%"></i><small>${esc(unit === 'month' ? MON[e.k % 12] : e.label)}</small></div>`).join('')}</div>`;
-    v.innerHTML = `<div class="vgrid">${block(C && C.mode === 'halves' ? 'Как всё изменилось: первая и вторая половина периода' : 'Как всё изменилось', cmpHtml, 'Всё пересчитано на один день, поэтому неполный год или половина сравниваются честно. Для сравнения годов выберите период «вся история».')}
+    const Y = M.yoy;
+    const yoyHtml = Y ? `<div class="yoyhead"><div><small>${Y.P}</small><b>${f1(Y.main.a)}</b></div><span>→</span><div><small>${Y.Y}</small><b>${f1(Y.main.b)}</b></div><em class="${Y.main.change == null || Y.main.change >= 0 ? 'up' : 'dn'}">${chgPct(Y.main.change)}</em><p>сообщений в день</p></div>`
+      + rowsTable(['', String(Y.P), String(Y.Y), 'изменение'], Y.rows.map(r => [r.label, r.f(r.a), r.f(r.b), r.change == null ? '—' : `<b class="${r.change > 0 ? 'up' : 'dn'}">${chgPct(r.change)}</b>`]))
+      + `<div class="cols" style="margin-top:14px"><div><p class="ph">слова ${Y.Y} года</p><p>${Y.newWords.map(x => esc(x[0])).join(', ') || '—'}</p></div><div><p class="ph">остались в ${Y.P}</p><p>${Y.fadedWords.map(x => esc(x[0])).join(', ') || '—'}</p></div></div>`
+      + (Y.people.length > 1 ? rowsTable(['кто', String(Y.P), String(Y.Y), 'в день'], Y.people.slice(0, 12).map(p => [anA(M, p.sid), fmt(p.a), fmt(p.b), p.a ? chgPct(p.rb / p.ra - 1) : 'новый'])) : '')
+      : '<p class="note">Для сравнения нужен прошлый год: хотя бы 60 дней и 50 сообщений в загруженных экспортах.</p>';
+    v.innerHTML = `<div class="vgrid">${block('Этот год против прошлого', yoyHtml, 'Сравниваются все загруженные сообщения выбранного года и предыдущего, в пересчёте на день. Если экспорт начинается или заканчивается посреди года, считаются только дни внутри экспорта.')}
+${block(C && C.mode === 'halves' ? 'Как всё изменилось: первая и вторая половина периода' : 'Как всё изменилось', cmpHtml, 'Всё пересчитано на один день, поэтому неполный год или половина сравниваются честно. Для сравнения годов выберите период «вся история».')}
 ${block('Динамика', `<div class="seg">${[['month', 'Месяцы'], ['quarter', 'Кварталы'], ['year', 'Годы']].map(([k, n]) => `<button data-unit="${k}" aria-pressed="${k === unit}">${n}</button>`).join('')}</div>
 <select id="evoMetric">${Object.entries(SERIES_KEYS).map(([k, x]) => `<option value="${k}"${k === metric ? ' selected' : ''}>${x[0]}</option>`).join('')}</select>${chart}
 ${rowsTable(['период', 'дней', 'всего', 'в день'], evo.map(e => [esc(e.label) + (e.partial ? ' <small>неполный</small>' : ''), fmt(e.days), fmt(Math.round(e.total[metric])), f2(e.perDay[metric])]))}`, 'Неполные периоды (меньше 80% дней) отмечены штриховкой.')}</div>`;
