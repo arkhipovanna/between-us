@@ -104,3 +104,13 @@ test('свои метрики: валидация и подсчёт', async () =
   const r = L.computeMetric(R, d);
   assert.ok(r);
 });
+
+test('«Не учитывать слова» убирает все формы слова', async () => {
+  const ms = [];
+  for (let i = 0; i < 6; i++) ms.push(msg('Аня', 'Раиль посмотри керамику', `2026-03-0${1 + (i % 5)}T12:00:00`), msg('Миша', 'раиля позовём посмотрим керамика', `2026-03-0${1 + (i % 5)}T13:00:00`));
+  const R = await run(chat(ms), { ignore: ['раиль', 'посмотрим'] });
+  const words = R.allWords ? R.allWords : [...Object.values(R.wordsBy)].flatMap(c => c.most().map(x => x[0]));
+  const all = words.map(x => Array.isArray(x) ? x[0] : x);
+  for (const w of ['раиль', 'раиля', 'посмотри', 'посмотрим']) assert.ok(!all.includes(w), w);
+  assert.ok(all.some(w => w.startsWith('керамик')));
+});

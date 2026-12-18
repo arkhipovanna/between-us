@@ -15,7 +15,7 @@ function yoyCompare(parsed, R, opt = {}) {
   const cY = cover(Y), cP = cover(P);
   if (!cY || !cP || cP.days < YOY_MIN_DAYS || cY.days < 30) return null;
 
-  const ignore = new Set((opt.ignore || []).map(norm));
+  const isIgnored = makeIgnore([...(opt.ignore || []), ...makeFillers(opt.fillers).single]);
   const stat = cv => {
     const S = { days: cv.days, msgs: 0, words: 0, voice: 0, photos: 0, night: 0, laugh: 0, q: 0, dayset: new Set(), per: new Counter(), w: new Counter(), streak: 0 };
     for (const m of all) {
@@ -26,7 +26,7 @@ function yoyCompare(parsed, R, opt = {}) {
       const h = new Date(m.t).getUTCHours(); if (h < 5) S.night++;
       if (m.text.includes('?')) S.q++;
       if (m.rawToks.some(t => LAUGH_TOKEN_RE.test(t) || LAUGH_TOKEN_RE.test(squeeze(t))) || emojis(m.text).some(e => LAUGH_EMOJI.has(first(e)))) S.laugh++;
-      for (const t of m.toks) if (t.length >= 3 && !/\d/.test(t) && !STOPWORDS.has(t) && !ignore.has(t) && !LAUGH_TOKEN_RE.test(t)) S.w.inc(t);
+      for (const t of m.toks) if (t.length >= 3 && !/\d/.test(t) && !STOPWORDS.has(t) && !isIgnored(t) && !LAUGH_TOKEN_RE.test(t)) S.w.inc(t);
     }
     // самая длинная серия дней подряд
     const ds = [...S.dayset].sort((a, b) => a - b); let run = 0;

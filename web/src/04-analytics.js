@@ -50,6 +50,17 @@ function makeFillers(list) {
   return { single: new Set(fl.filter(f => !/\s/.test(f))), multi: fl.filter(f => /\s/.test(f)).map(f => [f, new RegExp(`(?<![а-яa-z-])${reEsc(f)}(?![а-яa-z-])`, 'gu')]) };
 }
 
+function makeIgnore(list) {
+  const exact = new Set((list || []).map(w => squeeze(norm(String(w).trim()))).filter(Boolean));
+  const stems = new Set([...exact].filter(w => w.length >= 3 && !/\s/.test(w)).map(stem)), cache = new Map();
+  return t => {
+    if (exact.has(t)) return true;
+    if (!stems.size || t.length < 3) return false;
+    let v = cache.get(t); if (v === undefined) { v = stems.has(stem(t)); cache.set(t, v); }
+    return v;
+  };
+}
+
 function analysisRange(msgs, opt) {
   const real = msgs.filter(m => !m.service);
   if (!real.length) throw new Error('В чате нет сообщений.');
@@ -99,6 +110,8 @@ async function analyze(msgs, names, opt, onProgress) {
   const ignore = new Set(opt.ignore.map(norm).map(squeeze));
   const fill = makeFillers(opt.fillers);
   const stop = new Set([...(opt.keepStopwords ? [] : STOPWORDS), ...fill.single, ...ignore]);
+  // «Не учитывать слова» и слова-паразиты убираем из списков во всех формах: «раиль» → и «раиля», «посмотрим» → и «посмотри»
+  const isIgnored = makeIgnore([...ignore, ...fill.single]);
   const hidden = new Set(opt.hidden || []);
 
   const per = f => Object.fromEntries(people.map(s => [s, f()]));
@@ -206,7 +219,7 @@ async function analyze(msgs, names, opt, onProgress) {
       clean.push(t);
       allWordsBy[sid].inc(t);
       for (const [label, rx] of CUTE_RE) if (rx.test(t)) { cuteBy[sid].inc(label); P.cute += 1; M.cute.inc(sid); cuteHit = true; break; }
-      if (t.length > 1 && !stop.has(t) && !/^\d+$/.test(t)) { wordsBy[sid].inc(t); M.wordsC.inc(t); }
+      if (t.length > 1 && !stop.has(t) && !isIgnored(t) && !/^\d+$/.test(t)) { wordsBy[sid].inc(t); M.wordsC.inc(t); }
     }
     if (cuteHit) firstOf('cute', m, k);
     // Фразы и паразиты — внутри фрагментов между знаками препинания; удалённые слова не «склеивают» соседей.
@@ -219,7 +232,7 @@ async function analyze(msgs, names, opt, onProgress) {
       for (const n of [2, 3]) {
         for (let i = 0; i + n <= ct.length; i++) {
           const g = ct.slice(i, i + n);
-          if (g.some(w => ignore.has(w) || LAUGH_TOKEN_RE.test(w) || /^\d+$/.test(w) || fill.single.has(w))) continue;
+          if (g.some(w => isIgnored(w) || LAUGH_TOKEN_RE.test(w) || /^\d+$/.test(w) || fill.single.has(w))) continue;
           if (!g.some(w => !stop.has(w) && w.length > 1)) continue;
           if (stop.has(g[n - 1]) && !LOVE_OBJECTS.has(g[n - 1]) && g[n - 1] !== 'тебе') continue;
           const key = g.join(' ');

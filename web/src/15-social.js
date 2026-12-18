@@ -142,10 +142,12 @@ function leaders(list, f, minV = 1) {
 function friendship(msgs, R) {
   const forms = new Map(), nick = new Map(), nickYears = new Map(), support = new Counter(), plans = { propose: new Counter(), done: new Counter(), samples: [] }, memo = [], advice = new Counter(), news = new Counter(), stories = new Counter();
   let voice = new Counter(), voiceDur = new Counter(), voiceUnknown = 0;
+  const isIg = makeIgnore((R && R.opt && R.opt.ignore) || []);
   for (const m of msgs) {
     const y = dYear(m.day);
     for (const x of m.text.matchAll(NICK_RE)) {
       const k = norm(x[1]), form = norm(x[0]).replace(/[^а-яa-z-]/g, '');
+      if (isIg(form) || isIg(k)) continue;
       if (!forms.has(k)) forms.set(k, new Counter()); forms.get(k).inc(form);
       const w = k;
       if (!nick.has(m.sid)) nick.set(m.sid, new Counter()); nick.get(m.sid).inc(w);
