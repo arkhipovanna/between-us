@@ -13,3 +13,7 @@ demo*.json
 __pycache__/
 .venv/
 venv/
+
+# синтетические тестовые файлы (вымышленные данные)
+!tests/fixtures/*.html
+!tests/fixtures/*.csv
