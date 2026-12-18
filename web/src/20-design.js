@@ -21,6 +21,12 @@ const PALETTES = {
   burgundy: { name: 'Retro Burgundy', bg: '#522D38', fg: '#FAD1DD', mut: '#D29AAA', a: '#FFE68A', b: '#FF9EC1', c: '#FFE68A' },
   ultramarine: { name: 'Ultramarine', bg: '#2020AC', fg: '#F5F2E7', mut: '#B9B9EE', a: '#DAFF46', b: '#F8A1DC', c: '#DAFF46' },
   ocean: { name: 'Ocean', bg: '#103E46', fg: '#E6F2EF', mut: '#93B8B5', a: '#D9E7AE', b: '#FF8A5C', c: '#D9E7AE' },
+  sunny: { name: 'Friendship Sun', bg: '#FFB443', fg: '#1E1300', mut: '#5A3A08', a: '#1E1300', b: '#8A0E24', c: '#1E1300' },
+  squad: { name: 'Squad Red', bg: '#A3171B', fg: '#FFF6EA', mut: '#FFD6CC', a: '#FFE68A', b: '#9FE6FF', c: '#FFE68A' },
+  forest: { name: 'Family Forest', bg: '#1F3B2C', fg: '#F3EEDD', mut: '#B5C2A8', a: '#F6C76B', b: '#F49A84', c: '#F6C76B' },
+  cosmos: { name: 'Social Universe', bg: '#130B33', fg: '#EDE9FF', mut: '#A49BD1', a: '#7CF0D3', b: '#FF8BD0', c: '#FFE68A' },
+  archive: { name: 'Digital Archive', bg: '#E9E1CF', fg: '#2B2418', mut: '#6B604B', a: '#1E5B87', b: '#A8441B', c: '#2B2418' },
+  retro: { name: 'Retro Teal', bg: '#0A4F4C', fg: '#FDF3DC', mut: '#C4E3DA', a: '#FFC85C', b: '#FFB8A3', c: '#FFC85C' },
   poppink: { name: 'Pop Pink', bg: '#F8A1DC', fg: '#171717', mut: '#54304A', a: '#2020AC', b: '#780D29', c: '#171717' },
 };
 const MODES = {
@@ -31,6 +37,12 @@ const MODES = {
   dark: { name: 'Dark', pal: ['midnight', 'ink', 'ocean', 'burgundy'] },
   monochrome: { name: 'Monochrome', pal: ['mono', 'monolight'] },
   pastel: { name: 'Pastel', pal: ['lavender', 'romance', 'butter', 'matcha'] },
+  friendship: { name: 'Friendship', pal: ['sunny', 'butter', 'poppink', 'electric', 'matcha', 'tangerine'] },
+  squad: { name: 'Squad', pal: ['squad', 'acid', 'ink', 'electric', 'butter'] },
+  family: { name: 'Family', pal: ['forest', 'archive', 'matcha', 'butter', 'burgundy'] },
+  universe: { name: 'Social Universe', pal: ['cosmos', 'midnight', 'ultramarine', 'ocean', 'lavender'] },
+  archive: { name: 'Digital Archive', pal: ['archive', 'paper', 'ink', 'swiss'] },
+  retro: { name: 'Retro', pal: ['retro', 'burgundy', 'butter', 'tangerine'] },
   custom: { name: 'Своя палитра', pal: ['custom'] },
 };
 const FORMATS = {

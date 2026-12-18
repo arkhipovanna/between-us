@@ -10,6 +10,24 @@ const PRESETS = {
   story: { name: 'История отношений', chapters: true, ids: ['cover', 'intro', 'days', 'love-first', 'streak', 'silence', 'conversation', 'timeline', 'evolution', 'changes', 'memory', 'couple-language', 'final'] },
   short: { name: 'Коротко для соцсетей', ids: ['cover', 'total', 'days', 'peak-hour', 'love-total', 'cute-word', 'laugh', 'word-of-year', 'final'] },
   years: { name: 'Сравнение годов', ids: ['cover', 'total', 'evolution', 'changes', 'best-month', 'love-days', 'topics', 'final'] },
+  // v2.1
+  friendship: { name: 'Friendship Wrapped', chapters: true, rel: 'friendship', ids: ['cover', 'intro', 'total', 'who-more', 'hist-span', 'hist-streak', 'fr-nick', 'fr-nick-who', 'fr-nick-new', 'fr-support', 'fr-plans', 'fr-memory', 'fr-podcast', 'laugh', 'couple-language', 'nom-board', 'final'] },
+  bff: { name: 'Лучшие моменты дружбы', ids: ['cover', 'hist-first', 'fr-memory', 'fr-otd', 'fr-plans', 'fr-support', 'laugh', 'memory', 'final'] },
+  squad: { name: 'Squad Wrapped', chapters: true, rel: 'squad', ids: ['cover', 'intro', 'total', 'sq-size', 'sq-share', 'sq-starters', 'sq-night', 'sq-media', 'sq-replies', 'sq-reacts', 'sq-galaxy', 'sq-pairs', 'sq-laugh', 'peak-hour', 'nom-board', 'nom', 'final'] },
+  awards: { name: 'Церемония номинаций', chapters: false, ids: ['cover', 'nom-board', 'nom', 'final'] },
+  galaxy: { name: 'Галактика друзей', ids: ['cover', 'sq-size', 'sq-galaxy', 'sq-pairs', 'sq-replies', 'sq-reacts', 'final'] },
+  family: { name: 'Family Wrapped', chapters: true, rel: 'family', ids: ['cover', 'intro', 'total', 'days', 'fam-roles', 'fam-care', 'fam-greet', 'fam-calls', 'fr-support', 'hist-span', 'hist-years', 'memory', 'final'] },
+  universe: { name: 'Social Universe', chapters: true, ids: ['cover', 'uni-size', 'uni-top', 'uni-circle', 'uni-new', 'uni-balance', 'uni-plats', 'uni-longest', 'uni-groups', 'plat-move', 'hist-years', 'final'] },
+  history: { name: 'Вся история', chapters: true, ids: ['cover', 'hist-span', 'hist-known', 'hist-first', 'hist-active', 'hist-streak', 'hist-gap', 'hist-resume', 'hist-sessions', 'hist-peak', 'hist-years', 'hist-weekday', 'plat-start', 'plat-move', 'final'] },
+  platforms: { name: 'Сравнение мессенджеров', ids: ['cover', 'plat-count', 'plat-share', 'plat-start', 'plat-move', 'plat-style', 'plat-media', 'final'] },
+  memories: { name: 'Воспоминания', ids: ['cover', 'hist-first', 'fr-otd', 'fr-memory', 'memory', 'hist-resume', 'final'] },
+  support: { name: 'Поддержка и забота', ids: ['cover', 'fr-support', 'fam-care', 'fr-advice', 'fam-greet', 'final'] },
+  humor: { name: 'Юмор', ids: ['cover', 'laugh', 'sq-laugh', 'emoji', 'stickers', 'phrases', 'fr-nick', 'final'] },
+  podcast: { name: 'Голосовые и подкаст', ids: ['cover', 'fr-podcast', 'voice', 'plat-media', 'final'] },
+  rhythm2: { name: 'Ритм общения', ids: ['cover', 'days', 'peak-hour', 'weekday', 'hist-weekday', 'hist-sessions', 'reply-speed', 'hist-gap', 'final'] },
+  threads: { name: 'Карусель для Threads', ids: ['cover', 'total', 'hist-span', 'plat-move', 'fr-nick', 'sq-galaxy', 'uni-size', 'nom-board', 'final'] },
+  archive: { name: 'Цифровой архив', chapters: true, ids: ['cover', 'intro', 'hist-span', 'hist-first', 'hist-years', 'plat-start', 'plat-share', 'evolution', 'timeline', 'final'] },
+  people: { name: 'Люди года', ids: ['cover', 'uni-top', 'uni-new', 'uni-circle', 'sq-share', 'nom-board', 'final'] },
 };
 
 function presetItems(M, name) {
@@ -22,7 +40,8 @@ function presetItems(M, name) {
     items = all.filter(it => set.has(it.id) || (P.chapters && it.id === 'chapter'));
     if (P.chapters) items = items.filter((it, i) => it.id !== 'chapter' || (items[i + 1] && items[i + 1].id !== 'chapter' && items[i + 1].id !== 'final')); // без пустых глав
   }
-  return items.map(it => ({ ...it, uid: it.key + ':' + Math.random().toString(36).slice(2, 7) }));
+  let nomN = 0; // в длинных пресетах — первые 8 номинаций, остальные скрыты (включаются в конструкторе)
+  return items.map(it => ({ ...it, hidden: it.id === 'nom' && name !== 'awards' && ++nomN > 8, uid: it.key + ':' + Math.random().toString(36).slice(2, 7) }));
 }
 
 // Восстанавливает сохранённую раскладку на текущих данных: недоступные кадры убираются.

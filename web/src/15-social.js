@@ -18,6 +18,10 @@ const MEMORY_RE = /(?<![а-яё])(а помнишь|помнишь,? как|по
 const ADVICE_RE = /(?<![а-яё])(советую|посоветуй|попробуй|рекомендую|лучше (возьми|сделай|напиши|не)|на твоём месте|на твоем месте|как думаешь,? (стоит|лучше))/iu;
 const NEWS_RE = /(?<![а-яё])(прикинь|представляешь|короче,? (сегодня|вчера)|слушай,? (сегодня|вчера)|новость|у меня новости|ты не поверишь)/iu;
 
+const CARE_RE = /(?<![а-яё])(поел[аи]?\?|ты поел|покушал[аи]?|оденься теплее|одевайся теплее|как здоровье|как самочувствие|как себя чувствуешь|позвони (мне|маме|папе)|не болей|береги себя|ты дома\?|дошл[аи]\?|доехал[аи]?\?|напиши,? как (доедешь|дойдешь|дойдёшь))/iu;
+const GREET_RE = /(?<![а-яё])(с днём рождения|с днем рождения|с др\b|с праздником|с новым годом|с рождеством|с 8 марта|с 23 февраля|с юбилеем|с годовщиной)/iu;
+function countBy(msgs, re) { const c = new Counter(); for (const m of msgs) if (re.test(m.text)) c.inc(m.sid); return c; }
+
 // Окно анализа (дни) из R; сообщения без служебных и репостов
 function socialReal(parsed, R) { return parsed.msgs.filter(m => !m.service && !m.fwd && m.day >= R.start && m.day <= R.end); }
 
@@ -215,7 +219,8 @@ function buildSocial(S, parsed, R, cfg = {}) {
     friend: friendship(msgs, R),
     otd: onThisDay(msgs, msgs.length ? msgs[msgs.length - 1].day : 0),
     uni: cfg.scope === 'universe' && me ? universe(S, parsed, R, me.pid) : null,
-    family: [...people.persons.values()].filter(p => p.cat === 'family'),
+    family: [...people.persons.values()].filter(p => p.cat === 'family' && parsed.names[p.pid]),
+    care: countBy(msgs, CARE_RE), greet: countBy(msgs, GREET_RE),
     events: cfg.events || [],
   };
 }

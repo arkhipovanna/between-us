@@ -254,3 +254,24 @@
 .fr .big{display:block}
 .fr .emo{letter-spacing:0}
 .fr h2{margin:0}
+/* ── v2.1: история, мессенджеры, компания, вселенная, номинации ── */
+.fr .q2{font-family:"Playfair Display",serif;font-style:italic;font-weight:600;font-size:56px;line-height:1.18;letter-spacing:-.01em;margin:10px 0 14px;overflow-wrap:anywhere}
+.fr .pd{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--c);margin-right:.35em;vertical-align:.05em;border:2px solid var(--fg)}
+.fr .pt2{display:flex;gap:4px;height:90px;align-items:stretch}
+.fr .pt2 i{flex:1 1 0;min-width:0;background:var(--c);border-radius:6px;border:2px solid color-mix(in srgb,var(--fg) 30%,transparent)}
+.fr .tb2{display:flex;flex-direction:column;gap:10px;font-size:30px}
+.fr .tb2 div{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:12px;align-items:baseline;border-top:2px solid color-mix(in srgb,var(--fg) 25%,transparent);padding-top:10px}
+.fr .tb2 div:first-child{border:0;font-family:"JetBrains Mono",monospace;font-size:18px;color:var(--mut)}
+.fr .tb2 b{font-weight:700;overflow-wrap:anywhere}
+.fr .tb2 span{font-family:"JetBrains Mono",monospace;font-size:24px;overflow-wrap:anywhere}
+.fr .nb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fr .nb div{border:3px solid var(--fg);border-radius:22px;padding:14px 20px;min-width:0}
+.fr .nb b{display:block;font-size:26px;letter-spacing:-.01em;line-height:1.15}
+.fr .nb span{display:block;font-family:"Unbounded",sans-serif;font-size:30px;color:var(--ac);margin-top:6px;overflow-wrap:anywhere}
+.fr .gx{width:100%;max-height:100%;overflow:visible}
+.fr .gx line{stroke:var(--fg)}
+.fr .gx circle{stroke:var(--bg);stroke-width:3}
+.fr .gx text{fill:var(--fg);font:600 15px "Inter Tight",sans-serif;text-anchor:middle}
+.fr.fmt-169 .gx{max-height:640px}
+.fr.fmt-11 .nb div:nth-child(n+7),.fr.fmt-169 .nb div:nth-child(n+7){display:none}
+.fr.fmt-11 .q2,.fr.fmt-169 .q2{font-size:44px}
