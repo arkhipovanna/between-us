@@ -149,9 +149,9 @@ ${sus.map(x => `<div class="sus"><span>${PLATFORMS[x.a.plat].short} / ${PLATFORM
     const nm = pid => esc((P.get(pid) || {}).name || pid);
     const me = P.me();
     host.innerHTML = `<p class="kicker">шаг 3 · участники</p><h3>Кто есть кто</h3>
-<div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Нужно для режимов «Объединённая история» и «Вселенная».</small></div></div>
+<div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Нужно для режимов «Объединённая история» и «Вселенная». В итогах вы будете первым участником.</small></div></div>
 ${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span class="pair">${personAva(x.a)}${nm(x.a)} <b>⇄</b> ${personAva(x.b)}${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
-<div class="tbl"><table><thead><tr><th>Имя</th><th>Учётные записи</th><th>Сообщений</th><th>Переписок</th><th>Категория</th><th>Объединить с…</th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>Имя <small class="thn">— так и подпишем в итогах</small></th><th>Учётные записи</th><th>Сообщений</th><th>Переписок</th><th>Категория</th><th>Объединить с…</th></tr></thead><tbody>
 ${list.slice(0, 300).map(p => { const s = st.get(p.pid); return `<tr><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя"></td>
 <td>${[...p.ids].map(k => `<span class="idk" style="--pc:${PLATFORMS[k.split(':')[0]].color}"><i class="pd" style="--c:${PLATFORMS[k.split(':')[0]].color}"></i>${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)}${p.ids.size > 1 ? ` <button class="x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">✕</button>` : ''}</span>`).join(' ')}</td>
 <td>${fmt(s.n)}</td><td>${s.convs.length}</td>
@@ -246,11 +246,12 @@ ${sc.kind === 'universe' ? '<small>Переписки не склеиваютс�
     $('#customDates').hidden = $('#period').value !== 'custom';
     const cnt = new Counter();
     for (const k of keys) for (const m of S.activeMsgs(S.convs.get(k))) if (!m.svc && !m.fwd) { const pid = P.pidOf(m.sender); if (pid) cnt.inc(pid); }
-    const people = cnt.most(8).map(x => x[0]), me = P.me();
+    const me = P.me();
+    let people = cnt.most(8).map(x => x[0]);
+    // «Кто вы» задаётся один раз — на шаге 3 («Это я»); здесь только переносим выбор
+    if (me && cnt.get(me.pid) && !people.includes(me.pid)) people = [me.pid, ...people.slice(0, 7)];
     $('#me').innerHTML = '<option value="">—</option>' + people.map(s => `<option value="${s}"${me && me.pid === s ? ' selected' : ''}>${esc(P.get(s).name)}</option>`).join('');
-    $('#names').innerHTML = people.map(s => `<div class="nm"><span class="sw"></span><input data-sid="${s}" value="${esc(P.get(s).name.split(' ')[0].toLowerCase())}" aria-label="Имя для ${esc(P.get(s).name)}"></div>`).join('');
     $('#groupNote').hidden = cnt.size <= 6;
-    paintNames();
     state.chatKey = 's' + hashStr(this.scope.kind + '|' + keys.slice().sort().join('|'));
     state.parsed = null;
   },

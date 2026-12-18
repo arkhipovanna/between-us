@@ -46,15 +46,14 @@
   <section id="scopePanel" class="panel" style="margin-top:20px" hidden></section>
 
   <section id="setup" class="panel" style="margin-top:20px" hidden>
-    <p class="kicker">шаг 5 · период и подписи</p><h3>Настройки</h3>
+    <p class="kicker">шаг 5 · период и тексты</p><h3>Настройки</h3>
     <p id="demoNote" class="note" hidden>Демо: вымышленная переписка, все имена и сообщения выдуманы.</p>
     <p id="groupNote" class="note" hidden>В кадрах-диаграммах — 6 самых активных участников и «Остальные». В разделах «Компания», «Номинации» и в расчётах учтены все.</p>
     <div class="form">
       <div class="field"><label for="period">Период</label><select id="period"></select>
         <div id="customDates" class="dates" hidden><input type="date" id="dFrom" aria-label="С"> — <input type="date" id="dTo" aria-label="По"></div></div>
-      <div class="field"><label for="me">Кто вы</label><select id="me"></select><small>Будете первым участником и синим цветом.</small></div>
-      <div class="field wide"><label>Как подписать участников</label><div class="names" id="names"></div></div>
-      <div class="field"><label for="title">Заголовок</label><input id="title" placeholder="по умолчанию «имя + имя»" maxlength="60"></div>
+      <select id="me" hidden aria-hidden="true" tabindex="-1"></select>
+            <div class="field"><label for="title">Заголовок</label><input id="title" placeholder="по умолчанию «имя + имя»" maxlength="60"></div>
       <div class="field"><label for="final">Фраза на последнем кадре</label><input id="final" value="спасибо, что ты есть" maxlength="80"></div>
       <div class="field wide"><label for="ignore">Не учитывать слова</label><textarea id="ignore" placeholder="через запятую: привет, пока, хорошо"></textarea>
         <small>Эти слова не попадут в «слово года», топы и фразы. Предлоги, местоимения, междометия и слова-паразиты убираются сами.</small></div>

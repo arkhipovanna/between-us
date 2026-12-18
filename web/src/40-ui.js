@@ -42,12 +42,6 @@ async function runBusy(text, fn) {
 }
 
 // ── загрузка: см. 43-import-ui.js (несколько файлов и мессенджеров) ──
-function paintNames() {
-  const me = $('#me').value, rows = $$('#names .nm');
-  const order = rows.map(r => r.querySelector('input').dataset.sid);
-  const sorted = me ? [me, ...order.filter(s => s !== me)] : order;
-  rows.forEach(r => { const i = sorted.indexOf(r.querySelector('input').dataset.sid); r.querySelector('.sw').style.setProperty('--c', `var(--c${Math.min(i, 5)})`); });
-}
 const splitList = v => v.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 
 function readOptions() {
@@ -69,7 +63,8 @@ async function build() {
   const P = Imp.S.people;
   if (opt.me && (!P.me() || P.me().pid !== opt.me)) P.setMe(opt.me);
   const names = {};
-  $$('#names input').forEach(i => { if (i.value.trim()) names[i.dataset.sid] = i.value.trim(); });
+  // подписи в итогах — имена из шага 3 «Участники» (первое слово, строчными, как в дизайне кадров)
+  for (const p of P.list()) { const n = (p.name || '').trim().split(/\s+/)[0]; if (n) names[p.pid] = n.toLowerCase(); }
   settings.tz = opt.tz; settings.dayStart = opt.dayStart; settings.rel = sc.rel; saveSettings();
   try {
     busy('Собираю сообщения…', 0); await nextFrame();
@@ -171,7 +166,6 @@ function init() {
   document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length && $('#shell').hidden) Imp.addFiles([...f]); });
   $('#demo').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('pair'); $('#period').value = 'all'; $('#title').value = ''; setStatus('Демо: вымышленная переписка Ани и Миши.'); await build(); }));
   $('#demoUni').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('universe'); $('#period').value = 'all'; setStatus('Демо: вымышленные Telegram, WhatsApp и ВКонтакте. Проверьте участников и режим — и нажмите «Построить итоги».'); $('#sources').scrollIntoView({ behavior: 'smooth' }); }));
-  $('#me').addEventListener('change', paintNames);
   $('#period').addEventListener('change', () => { $('#customDates').hidden = $('#period').value !== 'custom'; });
   $('#build').addEventListener('click', build);
   $('#tz').innerHTML = `<option value="export">как в экспорте (время компьютера, где делали экспорт)</option>` + tzList().map(z => `<option value="${z}">${z}</option>`).join('');
