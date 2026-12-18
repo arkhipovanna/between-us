@@ -191,11 +191,9 @@ body:not(.printing) #printdeck{display:none}
 .sug em{opacity:.7;font-style:normal;font-size:.9em}
 .idk{display:inline-flex;align-items:center;gap:4px;font-size:.85em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:8px;padding:1px 6px;margin:2px;max-width:100%;overflow-wrap:anywhere}
 .idk .x{border:0;background:none;cursor:pointer;font:inherit;padding:0 2px;opacity:.6}
-.tbl td input{max-width:14em;font:inherit;padding:4px 6px}
-.tbl td select{max-width:14em}
 tr.off{opacity:.5}
 .tbl .err{color:#C62828;font-size:.85em}
-.tbl .note,.tbl .ask{font-size:.82em;max-width:34em}
+.tbl .note,.tbl .ask{font-size:.82em;white-space:normal}
 .tbl .acts{white-space:nowrap}
 .sus{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .sus q{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
@@ -211,3 +209,78 @@ tr.off{opacity:.5}
 .mx td{text-align:center;background:color-mix(in srgb,#2745EF calc(var(--o,0)*70%),transparent)}
 .mx td.x{background:color-mix(in srgb,currentColor 8%,transparent)}
 .shrel{display:flex;align-items:center;gap:6px;font-weight:600}
+
+/* поля и таблицы новых панелей — в стиле основных настроек */
+:root{color-scheme:light dark}
+:is(#sources,#peoplePanel,#scopePanel,#mapping,.gx-tools,.views) :is(select,input:not([type=radio]):not([type=checkbox])){
+  font:inherit;font-size:14px;padding:7px 10px;border:2px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);max-width:100%}
+:is(#sources,#peoplePanel,#scopePanel,#mapping,.gx-tools,.views) option{background:var(--paper);color:var(--ink)}
+:is(#sources,#peoplePanel,#scopePanel,#mapping) .tbl th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);text-align:left;padding:8px 10px}
+:is(#sources,#peoplePanel,#mapping) .tbl td{text-align:left;vertical-align:middle;padding:8px 10px}
+:is(#sources,#peoplePanel) .tbl td:nth-child(n+3):not(:last-child){font-variant-numeric:tabular-nums}
+#peoplePanel .tbl td:first-child input{width:11em}
+#peoplePanel .tbl td select{width:10.5em}
+#peoplePanel .tbl td select+select{margin-top:6px;display:block}
+#peoplePanel .tbl td b{font-size:12px;color:var(--ink2);font-weight:700;margin-left:6px}
+.idk{border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;font-family:"JetBrains Mono",ui-monospace,monospace}
+.idk .x{color:var(--ink2);font-size:11px}
+.idk .x:hover{color:var(--ink)}
+.sug{border:2px solid var(--ink);border-radius:3px;padding:14px 16px;background:color-mix(in oklab,var(--c0) 7%,var(--paper))}
+.sug>b{font-weight:800}
+.sug small{color:var(--ink2)}
+.rad{border:2px solid var(--ink);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.rad input{accent-color:var(--paper);margin:0}
+.rad:has(input:checked){background:var(--ink);color:var(--paper)}
+.guides details summary{font-weight:700}
+/* аватарки */
+.ava{display:inline-grid;place-items:center;flex:none;width:var(--s,28px);height:var(--s,28px);border-radius:50%;background:var(--a);color:#fff;
+  font:800 calc(var(--s,28px) * .46)/1 "Unbounded","Inter Tight",sans-serif;letter-spacing:0;box-shadow:0 0 0 2px var(--paper)}
+#peoplePanel td.who{display:flex;align-items:center;gap:10px}
+.wa{display:inline-flex;align-items:center;gap:8px}
+.sug .pair{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.sug .pair b{color:var(--ink2);margin:0 4px}
+.idk{display:inline-flex;align-items:center;gap:5px;border-color:var(--pc,var(--ink))}
+.idk .pd{width:8px;height:8px;margin:0}
+
+/* заметки источника — отдельной строкой во всю ширину, с переносом */
+#sources .tbl tr:has(+tr.sub) td{border-bottom:0}
+#sources .tbl tr.sub td{white-space:normal;padding-top:0;color:var(--ink2);text-align:left}
+#sources .tbl tr.sub .note,#sources .tbl tr.sub .ask{max-width:70em;font-size:13px;line-height:1.45}
+#sources .tbl tr.sub .ask{margin-top:6px}
+.me-tag{display:inline-block;padding:4px 10px;border:2px dashed var(--ink2);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink2)}
+/* поля не вылезают за край (Safari) */
+:is(#sources,#peoplePanel,#scopePanel,#mapping) :is(select,input){box-sizing:border-box;min-width:0}
+#scopePanel .field,#peoplePanel .field{min-width:0;max-width:100%}
+#scopePanel .field select,#peoplePanel .field>select{width:100%}
+:is(#sources,#peoplePanel,#scopePanel,#mapping) select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important}
+
+.field{min-width:0}
+.field.wide{grid-column:1/-1}
+/* карточки режима */
+.scards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:8px 0 22px}
+.scard{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 18px 16px;border:2px solid var(--ink);border-radius:6px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;min-width:0}
+.scard input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.scard.dis input{cursor:not-allowed}
+.scard:hover{transform:translateY(-2px)}
+.scard:focus-within{outline:3px solid var(--sc);outline-offset:3px}
+.scard .si{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:color-mix(in oklab,var(--sc) 16%,transparent);color:var(--sc)}
+.scard b{font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.scard .sd{font-size:13.5px;line-height:1.4;color:var(--ink2)}
+.scard .sg{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:6px}
+.scard .sg i{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1.5px solid color-mix(in oklab,var(--sc) 55%,transparent)}
+.scard:has(input:checked){border-color:var(--sc);background:color-mix(in oklab,var(--sc) 10%,var(--paper));box-shadow:5px 5px 0 var(--sc)}
+.scard:has(input:checked)::after{content:"✓";position:absolute;top:12px;right:14px;width:24px;height:24px;border-radius:50%;background:var(--sc);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+.scard.dis{opacity:.45;cursor:not-allowed}.scard.dis:hover{transform:none}
+.scard .sl{font-size:12px;font-weight:700;color:var(--ink2)}
+
+#sources .fn span{font-weight:600}
+#sources .fn small{margin-left:6px;color:var(--ink2);font-size:12px}
+#sources .st{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+#sources .st.ok{background:color-mix(in oklab,#1F9D55 22%,transparent);color:color-mix(in oklab,#1F9D55 70%,var(--ink))}
+#sources .st.off{background:color-mix(in oklab,var(--ink2) 20%,transparent);color:var(--ink2)}
+#sources .st.bad{background:color-mix(in oklab,#C62828 22%,transparent);color:#E05050}
+#sources .acts .btn{margin-left:4px}
+
+#sources .ib{width:34px;height:34px;margin-left:6px;border:2px solid var(--ink);border-radius:50%;background:transparent;color:var(--ink);font:700 15px/1 "Inter Tight",sans-serif;cursor:pointer;display:inline-grid;place-items:center}
+#sources .ib:hover{background:var(--ink);color:var(--paper)}
+#sources .ib[data-s=del]:hover{background:#C62828;border-color:#C62828;color:#fff}
