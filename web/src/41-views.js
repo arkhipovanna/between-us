@@ -23,7 +23,7 @@ const VIEWS = {
     v.innerHTML = `${state.demo ? '<div class="demo-banner">Демо-режим: все сообщения и имена вымышлены. Загрузите свой result.json, чтобы увидеть свои итоги.</div>' : ''}
 <section class="panel ov">
   <div class="ov-l"><p class="kicker">ваши итоги готовы</p><h2 class="ovh">${slides.length} ${plural(slides.length, ['кадр', 'кадра', 'кадров'])} в истории</h2>
-  <div class="actions"><button class="btn" id="ovPlay">▶ Смотреть историю</button><button class="btn ghost" id="ovAuto">Автопоказ</button><button class="btn ghost" data-go="builder">Конструктор</button><button class="btn ghost" data-go="quiz">Викторина</button></div>
+  <div class="actions"><button class="btn" id="ovPlay">▶ Смотреть историю</button></div>
   <div class="ovt">${tiles.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>
   ${R.group ? '<p class="note">Групповой чат: показаны 6 самых активных участников, остальные объединены в «Остальные». Общие числа включают всех.</p>' : ''}
   </div>
@@ -36,7 +36,6 @@ const VIEWS = {
     th.querySelectorAll('.thumb').forEach((b, i) => mountFrame(b.querySelector('.th-h'), slides[i].html, 150, 270));
     th.addEventListener('click', e => { const b = e.target.closest('.thumb'); if (b) openPresentation(+b.dataset.i); });
     v.querySelector('#ovPlay').onclick = () => openPresentation(0, false);
-    v.querySelector('#ovAuto').onclick = () => openPresentation(0, true);
     v.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => showTab(b.dataset.go); });
     exportPanel(v.querySelector('#ovExport'));
   },
