@@ -71,6 +71,7 @@ async function build() {
     busy('Собираю сообщения…', 0); await nextFrame();
     const title = sc.kind === 'universe' ? 'вся вселенная' : sc.kind === 'unified' ? (P.get(sc.target) || {}).name : '';
     state.parsed = await scopeMessages(Imp.S, { kind: sc.kind, convKeys: keys, title }, opt, p => busy('Собираю сообщения…', p * 0.3));
+    if (!state.parsed.msgs.some(m => !m.service && !(P.get(m.sid) || {}).me)) { busy(); setStatus(state.parsed.offMsgs ? 'Все собеседники исключены на шаге 3 — отметьте хотя бы одного человека.' : 'В выбранных переписках нет сообщений.', true); return; }
     opt.hidden = hiddenIds();
     state.opt = opt;
     state.R = await analyze(state.parsed.msgs, { ...state.parsed.names, ...names }, opt, p => busy('Считаю статистику…', 0.3 + p * 0.5));

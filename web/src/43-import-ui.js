@@ -151,22 +151,26 @@ ${sus.map(x => `<div class="sus"><span>${PLATFORMS[x.a.plat].short} / ${PLATFORM
     host.innerHTML = `<p class="kicker">шаг 3 · участники</p><h3>Кто есть кто</h3>
 <div class="form"><div class="field"><label for="impMe">Это я</label><select id="impMe"><option value="">— выберите себя —</option>${list.map(p => `<option value="${p.pid}"${p.me ? ' selected' : ''}>${esc(p.name)} · ${[...p.plats].map(x => PLATFORMS[x].short).join(', ')}</option>`).join('')}</select><small>Тогда вы будете первым в итогах и откроются режимы «с человеком» и «вселенная».</small></div></div>
 ${sug.length ? `<div class="sug"><b>Возможно, это один человек</b> <small>— объединяем только по вашему подтверждению</small>${sug.map(x => `<div><span class="pair">${personAva(x.a)}${nm(x.a)} <b>⇄</b> ${personAva(x.b)}${nm(x.b)}</span><em>${esc(x.why)}</em><button class="btn sm" data-p="merge" data-a="${x.a}" data-b="${x.b}">Объединить</button><button class="btn sm ghost" data-p="dismiss" data-a="${x.a}" data-b="${x.b}">Это разные люди</button></div>`).join('')}</div>` : ''}
-<div class="tbl"><table class="ppl"><thead><tr><th>Имя <small class="thn">— так и подпишем в итогах</small></th><th>Где переписывались</th><th>Сообщений</th><th></th></tr></thead><tbody>
-${list.slice(0, this.showAll ? 300 : 12).map(p => { const s = st.get(p.pid), open = this.openPid === p.pid; return `<tr class="${open ? 'open' : ''}"><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя">${p.me ? '<span class="me-tag">это вы</span>' : p.cat ? `<span class="cat-tag">${esc(p.cat === 'family' && p.kin ? KIN[p.kin] : PERSON_CATS[p.cat])}</span>` : ''}</td>
+${(() => { const others = list.filter(p => !p.me), offN = others.filter(p => p.off).length; return `<div class="pfilter"><span>👥 В анализе <b>${others.length - offN + (me ? 1 : 0)}</b> из ${list.length}${offN ? ` · исключено: ${offN}` : ''}</span><button class="btn ghost sm" data-p="onAll"${offN ? '' : ' disabled'}>Учитывать всех</button><button class="btn ghost sm" data-p="offAll"${offN < others.length ? '' : ' disabled'}>Снять всех</button></div>`; })()}
+<div class="tbl"><table class="ppl"><thead><tr><th class="chk"><input type="checkbox" data-p="chkAll" aria-label="Учитывать всех"${list.every(p => p.me || !p.off) ? ' checked' : ''}></th><th>Имя <small class="thn">— так и подпишем в итогах</small></th><th>Где переписывались</th><th>Сообщений</th><th></th></tr></thead><tbody>
+${list.slice(0, this.showAll ? 300 : 12).map(p => { const s = st.get(p.pid), open = this.openPid === p.pid; return `<tr class="${open ? 'open' : ''}${p.off ? ' off' : ''}"><td class="chk"><input type="checkbox" data-p="on" data-id="${p.pid}" aria-label="Учитывать ${esc(p.name)}"${p.off ? '' : ' checked'}${p.me ? ' disabled title="Это вы — вас нельзя исключить"' : ''}></td><td class="who">${personAva(p.pid, 34)}<input data-p="name" data-id="${p.pid}" value="${esc(p.name)}" maxlength="60" aria-label="Имя">${p.me ? '<span class="me-tag">это вы</span>' : p.off ? '<span class="off-tag">не учитываем</span>' : p.cat ? `<span class="cat-tag">${esc(p.cat === 'family' && p.kin ? KIN[p.kin] : PERSON_CATS[p.cat])}</span>` : ''}</td>
 <td>${[...p.ids].map(k => `<span class="idk" style="--pc:${PLATFORMS[k.split(':')[0]].color}" title="${esc(k)}"><i class="pd" style="--c:${PLATFORMS[k.split(':')[0]].color}"></i>${PLATFORMS[k.split(':')[0]].name}</span>`).join(' ')}</td>
 <td>${fmt(s.n)}</td>
 <td class="acts"><button class="ib edit" data-p="open" data-id="${p.pid}" aria-expanded="${open}">${open ? 'Готово' : 'Изменить'}</button></td></tr>
-${open ? `<tr class="sub"><td colspan="4"><div class="pedit">
+${open ? `<tr class="sub"><td colspan="5"><div class="pedit">
 ${p.me ? '' : `<label>Кто это<select data-p="cat" data-id="${p.pid}"><option value="">не указано</option>${Object.entries(PERSON_CATS).map(([k, n]) => `<option value="${k}"${p.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${p.cat === 'family' ? `<label>Родство<select data-p="kin" data-id="${p.pid}"><option value="">не указано</option>${Object.entries(KIN).map(([k, n]) => `<option value="${k}"${p.kin === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}`}
 <label>Это тот же человек, что и…<select data-p="into" data-id="${p.pid}"><option value="">—</option>${list.filter(o => o !== p).slice(0, 200).map(o => `<option value="${o.pid}">${esc(o.name)} (${[...o.plats].map(x => PLATFORMS[x].short).join(',')})</option>`).join('')}</select></label>
 ${p.ids.size > 1 ? `<div class="splits"><span>Склеено из:</span>${[...p.ids].map(k => `<button class="chip-x" data-p="split" data-id="${p.pid}" data-k="${esc(k)}" title="Отделить">${PLATFORMS[k.split(':')[0]].short}: ${esc(p.names.size ? k.split(':').slice(1).join(':').replace(/^user/, 'id') : k)} ✕</button>`).join('')}</div>` : ''}
 </div></td></tr>` : ''}`; }).join('')}
 </tbody></table></div>
 <div class="actions">${list.length > 12 ? `<button class="btn ghost sm" data-p="all">${this.showAll ? 'Свернуть' : `Показать всех (${list.length})`}</button>` : ''}${P.undoStack.length ? `<button class="btn ghost sm" data-p="undo">↶ Отменить: ${esc(P.undoStack[P.undoStack.length - 1][0])}</button>` : ''}</div>
-<p class="note">Одинаковое имя — ещё не один человек: объединяем только по вашему подтверждению. После перезагрузки страницы список нужно собрать заново.</p>`;
+<p class="note">Снимите галочку, чтобы не учитывать человека: его сообщения не попадут ни в один подсчёт. Одинаковое имя — ещё не один человек: объединяем только по вашему подтверждению. После перезагрузки страницы список нужно собрать заново.</p>`;
+    { const ca = host.querySelector('[data-p=chkAll]'); if (ca) ca.indeterminate = list.some(p => p.off) && list.some(p => !p.me && !p.off); }
     host.onchange = e => {
       const t = e.target, a = t.dataset.p, id = t.dataset.id;
       if (t.id === 'impMe') { P.setMe(t.value || null); }
+      else if (a === 'on') P.setOff(id, !t.checked);
+      else if (a === 'chkAll') P.setOff(P.list().map(p => p.pid), !t.checked);
       else if (a === 'name') P.rename(id, t.value);
       else if (a === 'cat') P.setCat(id, t.value, null);
       else if (a === 'kin') P.setCat(id, 'family', t.value);
@@ -181,6 +185,8 @@ ${p.ids.size > 1 ? `<div class="splits"><span>Склеено из:</span>${[...p
       else if (a === 'dismiss') P.dismiss(b.dataset.a, b.dataset.b);
       else if (a === 'split') P.split(b.dataset.id, b.dataset.k);
       else if (a === 'undo') P.undo();
+      else if (a === 'onAll') P.setOff(P.list().map(p => p.pid), false);
+      else if (a === 'offAll') P.setOff(P.list().map(p => p.pid), true);
       else if (a === 'open') this.openPid = this.openPid === b.dataset.id ? null : b.dataset.id;
       else if (a === 'all') this.showAll = !this.showAll;
       this.refresh();
@@ -197,7 +203,7 @@ ${p.ids.size > 1 ? `<div class="splits"><span>Склеено из:</span>${[...p
     if (kind === 'unified') {
       if (!me) return [];
       const st = S.personStats();
-      return P.list().filter(p => p !== me && convsWith(S, p.pid).length).sort((a, b) => (st.get(b.pid) || { n: 0 }).n - (st.get(a.pid) || { n: 0 }).n)
+      return P.list().filter(p => p !== me && !p.off && convsWith(S, p.pid).length).sort((a, b) => (st.get(b.pid) || { n: 0 }).n - (st.get(a.pid) || { n: 0 }).n)
         .map(p => { const cs = convsWith(S, p.pid); return [p.pid, `${esc(p.name)} — ${cs.map(c => PLATFORMS[c.plat].short).join(' + ')}, ${fmt(sum(cs.map(cnt)))} сообщ.`]; });
     }
     return [['all', `Все переписки: ${convs.length}`]];

@@ -192,7 +192,7 @@ function universe(S, parsed, R, mePid) {
   for (const m of msgs) {
     const c = convBy.get(m.cv);
     const others = c ? convOthers(S, c) : [];
-    const targets = m.sid === mePid ? others : [m.sid];
+    const targets = m.sid === mePid ? others.filter(pid => !S.people.isOff(pid)) : [m.sid];
     for (const pid of targets) {
       if (!pid || pid === mePid) continue;
       let p = per.get(pid);

@@ -32,8 +32,11 @@ class People {
   get(pid) { return this.persons.get(pid); }
   list() { return [...this.persons.values()]; }
   me() { return this.list().find(p => p.me) || null; }
-  setMe(pid) { this.push('выбор «это я»'); for (const p of this.persons.values()) p.me = p.pid === pid; }
+  setMe(pid) { this.push('выбор «это я»'); for (const p of this.persons.values()) { p.me = p.pid === pid; if (p.me) p.off = false; } }
   rename(pid, name) { const p = this.get(pid); if (p && name.trim()) { this.push('переименование'); p.name = name.trim().slice(0, 60); } }
+  // «Не учитывать человека»: его сообщения не попадут в анализ (себя исключить нельзя)
+  setOff(pids, off) { const l = (Array.isArray(pids) ? pids : [pids]).map(x => this.get(x)).filter(p => p && !p.me && !!p.off !== !!off); if (!l.length) return; this.push(off ? 'исключение людей' : 'возврат людей'); l.forEach(p => { p.off = !!off; }); }
+  isOff(pid) { const p = this.get(pid); return !!(p && p.off && !p.me); }
   setCat(pid, cat, kin) { const p = this.get(pid); if (p) { this.push('категория'); p.cat = cat || null; p.kin = cat === 'family' ? (kin || null) : null; } }
   // объединить b в a
   merge(a, b) {
@@ -42,7 +45,7 @@ class People {
     this.push(`объединение «${A.name}» и «${B.name}»`);
     B.ids.forEach(k => { A.ids.add(k); this.idTo.set(k, a); });
     B.names.forEach(n => A.names.add(n)); B.plats.forEach(x => A.plats.add(x));
-    A.me = A.me || B.me; A.cat = A.cat || B.cat; A.kin = A.kin || B.kin;
+    A.off = !!(A.off && B.off); A.me = A.me || B.me; A.cat = A.cat || B.cat; A.kin = A.kin || B.kin;
     this.persons.delete(b);
   }
   // отделить учётную запись в нового человека

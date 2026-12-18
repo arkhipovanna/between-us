@@ -76,3 +76,29 @@ test('объединённая история с Лизой (WA→TG), груп�
   assert.strictEqual(us.uni.list[0].pid, by('Миша').pid);
   assert.ok(us.uni.list.find(p => p.pid === by('Дмитрий Орлов').pid).plats.has('vk'));
 });
+
+test('исключение людей: один, несколько, все; себя исключить нельзя', async () => {
+  const S = await session();
+  const P = S.people, by = n => P.list().find(p => p.name === n);
+  P.setMe(by('Аня').pid);
+  P.merge(by('Аня').pid, by('Anya').pid); P.merge(by('Аня').pid, by('Вы').pid);
+  const me = by('Аня').pid, liza = by('Лиза').pid;
+  const keys = S.convList().map(c => c.key);
+  const all = await L.scopeMessages(S, { kind: 'universe', convKeys: keys }, { tz: 'export' });
+  P.setOff(liza, true);
+  assert.ok(P.isOff(liza));
+  const one = await L.scopeMessages(S, { kind: 'universe', convKeys: keys }, { tz: 'export' });
+  assert.ok(!one.msgs.some(m => m.sid === liza), 'нет сообщений Лизы');
+  assert.ok(one.offMsgs > 0 && one.msgs.length < all.msgs.length);
+  // личная переписка только с ней убрана целиком — вместе с моими сообщениями
+  const lizaOnly = S.convList().filter(c => c.type !== 'group' && L.convOthers(S, c).every(p => p === liza)).map(c => c.key);
+  assert.ok(lizaOnly.length && !one.msgs.some(m => lizaOnly.includes(m.cv)));
+  P.setOff(P.list().map(p => p.pid), true);
+  assert.ok(!P.isOff(me), 'себя исключить нельзя');
+  const none = await L.scopeMessages(S, { kind: 'universe', convKeys: keys }, { tz: 'export' });
+  assert.ok(none.msgs.every(m => m.sid === me || m.service));
+  P.undo();
+  assert.ok(P.isOff(liza) && P.list().some(p => !p.me && !p.off));
+  P.setOff(P.list().map(p => p.pid), false);
+  assert.ok(P.list().every(p => !p.off));
+});

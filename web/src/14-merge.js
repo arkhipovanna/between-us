@@ -152,10 +152,12 @@ async function scopeMessages(S, scope, opt = {}, onProgress) {
   // устойчивый id сообщения (не меняется между загрузками) — для скрытых сообщений и сохранённых настроек
   const sidOf = (c, m) => m.oid != null ? hashStr(c.key + '#' + m.oid) : hashStr(c.key + '|' + m.sender + '|' + (m.w != null ? m.w : m.u) + '|' + m.text.slice(0, 60));
   for (const c of convs) for (const m of S.activeMsgs(c)) if (m.oid != null) uidOfOid.set(c.key + '#' + m.oid, sidOf(c, m));
-  let seq = 0;
+  let seq = 0, offN = 0;
   let i = 0;
   const total = convs.reduce((a, c) => a + c.msgs.length, 0) || 1;
   for (const c of convs) {
+    // личная переписка только с исключёнными людьми — убираем целиком, вместе с вашими сообщениями им
+    if (c.type !== 'group') { const o = convOthers(S, c); if (o.length && o.every(pid => S.people.isOff(pid))) { const n = S.activeMsgs(c).length; offN += n; i += n; continue; } }
     for (const m of S.activeMsgs(c)) {
       if (++i % 5000 === 0 && onProgress) { onProgress(i / total); await tick(); }
       if (S.confirmedDups.has(m.uid)) continue;
@@ -165,6 +167,7 @@ async function scopeMessages(S, scope, opt = {}, onProgress) {
       if (t == null && m.u != null) t = local ? local(Math.floor(m.u / 1000)) : m.u;
       if (t == null) continue;
       const pid = S.people.pidOf(m.sender) || (m.svc ? '__svc' : 'unknown');
+      if (S.people.isOff(pid)) { offN++; continue; }
       const p = S.people.get(pid);
       if (p) names[pid] = p.name;
       const text = m.text || '';
@@ -181,7 +184,7 @@ async function scopeMessages(S, scope, opt = {}, onProgress) {
   }
   msgs.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const title = scope.title || (convs.length === 1 ? convs[0].title : '');
-  return { msgs, names, group: scope.kind === 'group' || (scope.kind === 'single' && convs[0] && convs[0].type === 'group'), chatName: title, plats: Object.keys(platOf), convs };
+  return { msgs, names, group: scope.kind === 'group' || (scope.kind === 'single' && convs[0] && convs[0].type === 'group'), chatName: title, plats: Object.keys(platOf), convs, offMsgs: offN };
 }
 
 // Годы, по которым есть сообщения в наборе переписок (для выбора периода)

@@ -353,3 +353,14 @@ tr.off{opacity:.5}
 #setup :is(select,input:not([type=radio]):not([type=checkbox]),textarea){font:inherit;font-size:15px;padding:9px 12px;border:2px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);box-sizing:border-box;max-width:100%}
 #setup select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 #setup option{background:var(--paper);color:var(--ink)}
+/* исключение людей из анализа */
+#peoplePanel .pfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 10px}
+#peoplePanel .pfilter>span{margin-right:auto;font-size:14px;color:var(--ink2)}
+#peoplePanel .pfilter>span b{color:var(--ink)}
+#peoplePanel .pfilter .btn[disabled]{opacity:.4;cursor:default}
+#peoplePanel table.ppl th.chk,#peoplePanel table.ppl td.chk{width:1%;padding-right:0;text-align:center}
+#peoplePanel .chk input{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+#peoplePanel td.chk input:disabled{cursor:not-allowed;opacity:.55}
+#peoplePanel tr.off td:not(.chk){opacity:.45}
+#peoplePanel tr.off td.who input{text-decoration:line-through}
+.off-tag{display:inline-block;margin-left:10px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--rule);color:var(--ink2);white-space:nowrap}
