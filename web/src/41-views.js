@@ -259,6 +259,14 @@ function exportPanel(host) {
   <button class="btn ghost" data-x="csvm">По месяцам (.csv)</button>
   ${vs ? '<button class="btn ghost" data-x="video">Видео-слайдшоу</button>' : ''}
 </div>
+${state.M.soc ? `<h4>Социальная аналитика</h4><div class="actions">
+  <button class="btn ghost" data-x="s-social">Social Wrapped (.json)</button>
+  <button class="btn ghost" data-x="s-people">Участники (.csv)</button>
+  ${state.M.soc.multiPlat ? '<button class="btn ghost" data-x="s-platforms">Сравнение мессенджеров (.csv)</button>' : ''}
+  ${state.M.soc.inter.edges.length ? '<button class="btn ghost" data-x="s-matrix">Карта взаимодействий (.csv)</button><button class="btn ghost" data-x="s-galaxy">Галактика (.svg)</button>' : ''}
+  ${state.M.noms.length ? '<button class="btn ghost" data-x="s-noms">Номинации (.csv)</button>' : ''}
+</div>` : ''}
+<div class="field" style="margin-top:14px"><label><input type="checkbox" data-e="pub"> безопасная публикация</label><small>Во всех файлах, включая JSON и CSV: имена → «Участник N», без прозвищ, цитат, названий чатов, телефонов, ссылок и чувствительных тем.</small></div>
 <p class="note">${vs ? 'Видео записывается в реальном времени (3 секунды на кадр) и без анимаций внутри кадров. ' : 'Видео в этом браузере не записывается — соберите ролик из PNG в CapCut или iMovie. '}PDF открывает окно печати: выберите «Сохранить как PDF». Safari может игнорировать размер страницы — тогда используйте PNG.
 В файлы попадают только готовые кадры и цифры, без переписки.</p>
 <p class="status" data-e="st"></p>`;
@@ -266,16 +274,18 @@ function exportPanel(host) {
   host.querySelector('[data-e="fmt"]').onchange = e => { deck.fmt = e.target.value; saveSettings(); exportPanel(host); };
   host.addEventListener('click', async e => {
     const x = e.target.dataset.x; if (!x) return;
-    const slides = deckSlides(state.M, deck), safe = host.querySelector('[data-e="safe"]').checked;
+    const pub = host.querySelector('[data-e="pub"]').checked, PM = pub ? safeModel(state.M) : state.M;
+    const slides = deckSlides(PM, pub ? safeDeck(deck) : deck), safe = host.querySelector('[data-e="safe"]').checked;
     const size = FORMATS[deck.fmt].sizes[+host.querySelector('[data-e="size"]').value];
     try {
       if (x === 'zip') await runBusy('Рисую картинки…', () => exportImages(slides, size, { safe, progress: (i, n) => busy(`Рисую картинку ${i + 1} из ${n}…`, i / n) }));
       else if (x === 'pdf') exportPDF(slides, deck.fmt);
       else if (x === 'html') await runBusy('Собираю презентацию…', () => exportPresentationHTML(slides));
-      else if (x === 'dash') { if (!state.views.analytics) VIEWS.analytics($('#v-analytics')); state.views.analytics = true; exportDashboardHTML(); }
-      else if (x === 'json') exportJSON(state.M);
-      else if (x === 'csv') download(new Blob([daysCSV(Object.assign({}, state.M.R, { names: state.M.names }))], { type: 'text/csv' }), exportName('csv', '-days'));
-      else if (x === 'csvm') download(new Blob([monthsCSV(state.M)], { type: 'text/csv' }), exportName('csv', '-months'));
+      else if (x === 'dash') { if (pub) throw new Error('Дашборд содержит цитаты и имена — в безопасном режиме он не выгружается. Используйте PNG, PDF или JSON.'); if (!state.views.analytics) VIEWS.analytics($('#v-analytics')); state.views.analytics = true; exportDashboardHTML(); }
+      else if (x === 'json') download(new Blob([JSON.stringify(pub ? scrubJSON(modelJSON(PM)) : modelJSON(PM), null, 2)], { type: 'application/json' }), exportName('json', '-stats' + (pub ? '-safe' : '')));
+      else if (x.startsWith('s-')) exportSocial(x.slice(2), state.M, pub);
+      else if (x === 'csv') download(new Blob([daysCSV(Object.assign({}, PM.R, { names: PM.names }))], { type: 'text/csv' }), exportName('csv', '-days'));
+      else if (x === 'csvm') download(new Blob([monthsCSV(PM)], { type: 'text/csv' }), exportName('csv', '-months'));
       else if (x === 'video') await runBusy('Готовлю видео…', () => exportVideo(slides, deck.fmt, 3, t => busy(t)));
       st.textContent = 'Готово ✓';
     } catch (err) { st.textContent = err.message; }

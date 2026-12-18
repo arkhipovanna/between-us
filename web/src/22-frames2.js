@@ -280,6 +280,13 @@ F('nom-board', 'noms', 'Доска номинаций', {
 FRAMES.push({ id: 'nom', ch: 'noms', title: 'Номинация', multi: M => (M.noms || []).map(n => n.id), prefer: ['sunny', 'electric', 'acid', 'poppink', 'cosmos', 'squad'], anim: 'pop',
   body: (c, arg) => { const n = c.M.noms.find(x => x.id === arg); return { main: `${kick('номинация')}${hl(esc(n.title))}${bigT(n.who.map(s => an(c, s)).join(' и '), 'title')}${hl(esc(n.value) + (n.tie ? ' — поровну' : ''), 'small')}`, foot: `Формула: ${esc(n.formula)}.` }; } });
 
+// Карточка результата викторины (не входит в презентацию)
+F('quiz-card', 'noms', 'Результат викторины', {
+  when: () => false, prefer: ['sunny'], anim: 'pop',
+  body: (c, a) => { const top = maxOf(a.players.map(p => p[1]), 0); return { main: `${kick(`викторина «между нами» · ${esc(a.aud || '')}`)}${hl(a.players.length > 1 ? (a.players.filter(p => p[1] === top).length > 1 ? 'Ничья!' : `Победа: ${esc(a.players.find(p => p[1] === top)[0])}`) : `${top} из ${a.n}`)}`,
+    viz: hbars(a.players.map(([n, v]) => [esc(n), v, null, `${v} из ${a.n}`])) }; },
+});
+
 // ── Граф «Галактика»: детерминированная раскладка по кругу (крупные — ближе к центру) ──
 function galaxyLayout(nodes, n) {
   const list = nodes.most(n).map(x => x[0]);

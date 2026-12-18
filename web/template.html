@@ -5,7 +5,7 @@
 <!-- Страница не может ничего отправить в интернет: браузеру запрещены любые сетевые запросы. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>между нами — итоги года в Telegram</title>
+<title>между нами — итоги переписки</title>
 <style id="fontcss">{{FONT_CSS}}</style>
 <style id="css">{{CSS}}</style>
 <style id="framecss">{{FRAME_CSS}}</style>
@@ -17,38 +17,35 @@
   <div class="hero">
     <section class="panel">
       <h1>между<br>нами</h1>
-      <p class="lead">Итоги переписки в Telegram в виде истории из 40–60 кадров: кто пишет первым, сколько раз «люблю тебя», час-пик, милые словечки, смех, ваш общий язык — и викторина по переписке.</p>
+      <p class="lead">Итоги переписки из Telegram, WhatsApp, ВКонтакте, Instagram и Messenger — для пары, друзей, компании, семьи или всей вашей социальной вселенной. История из кадров, аналитика, номинации и викторина.</p>
       <div class="safe"><span class="sw" style="--c:var(--c0)"></span><div><b>Всё остаётся на вашем компьютере.</b>
-        Файл читается прямо в браузере и никуда не отправляется — странице запрещено выходить в интернет.
-        Чтобы убедиться, можно выключить Wi-Fi перед тем, как открыть файл.</div></div>
-      <details class="more" style="margin-top:22px">
-        <summary>Как выгрузить чат из Telegram</summary>
-        <ol class="steps" style="margin-top:12px">
-          <li>Нужен <b>Telegram Desktop</b> для компьютера (Windows, macOS или Linux) — с телефона выгрузить нельзя.</li>
-          <li>Откройте нужный чат → нажмите <b>⋮</b> в правом верхнем углу → <b>«Экспорт истории чата»</b>.</li>
-          <li>Снимите галочки с фото, видео, голосовых и файлов — для статистики они не нужны, а экспорт пойдёт в разы быстрее.</li>
-          <li>Внизу окна выберите формат <b>«Машиночитаемый JSON»</b> и нажмите <b>«Экспортировать»</b>.</li>
-          <li>Когда закончится, нажмите <b>«Показать»</b> — в папке будет файл <b>result.json</b>. Его и перетащите сюда.</li>
-        </ol>
-      </details>
+        Файлы читаются прямо в браузере и никуда не отправляются — странице запрещено выходить в интернет.
+        Ничего из переписки не сохраняется: закройте вкладку — и данных нет. Чтобы убедиться, можно выключить Wi-Fi.</div></div>
+      <div class="guides" id="guides"></div>
     </section>
     <section class="panel">
-      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Выбрать файл result.json">
-        <b>Перетащите сюда result.json</b>
-        <span>или нажмите, чтобы выбрать файл</span>
-        <input id="file" type="file" accept=".json,application/json">
+      <p class="kicker">шаг 1 · загрузите экспорты</p>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Выбрать файлы экспорта">
+        <b>Перетащите сюда файлы или архивы</b>
+        <span>result.json · WhatsApp .txt/.zip · архив ВКонтакте · Instagram/Facebook .zip · CSV/JSON — можно несколько сразу</span>
+        <input id="file" type="file" multiple accept=".json,.txt,.zip,.html,.htm,.csv,application/json,text/plain,application/zip,text/csv,text/html">
+        <input id="folder" type="file" webkitdirectory multiple hidden>
       </div>
-      <div class="actions" style="justify-content:center"><button class="btn ghost" id="demo">Посмотреть на демо-данных</button></div>
+      <div class="actions" style="justify-content:center"><button class="btn ghost sm" id="pickFolder">Выбрать распакованную папку</button></div>
+      <div class="actions" style="justify-content:center"><button class="btn ghost" id="demo">Демо: пара</button><button class="btn ghost" id="demoUni">Демо: друзья, компания, 3 мессенджера</button></div>
       <div id="status" class="status" role="status"></div>
     </section>
   </div>
+  <section id="mapping" class="panel" style="margin-top:20px" hidden></section>
+  <section id="sources" class="panel" style="margin-top:20px" hidden></section>
+  <section id="peoplePanel" class="panel" style="margin-top:20px" hidden></section>
+  <section id="scopePanel" class="panel" style="margin-top:20px" hidden></section>
 
   <section id="setup" class="panel" style="margin-top:20px" hidden>
-    <h3>Настройки</h3>
+    <p class="kicker">шаг 5 · период и подписи</p><h3>Настройки</h3>
     <p id="demoNote" class="note" hidden>Демо: вымышленная переписка, все имена и сообщения выдуманы.</p>
-    <p id="groupNote" class="note" hidden>Похоже на групповой чат: покажем 6 самых активных участников, остальных объединим в «Остальные».</p>
+    <p id="groupNote" class="note" hidden>В кадрах-диаграммах — 6 самых активных участников и «Остальные». В разделах «Компания», «Номинации» и в расчётах учтены все.</p>
     <div class="form">
-      <div class="field" id="chatField"><label for="chat">Чат</label><select id="chat"></select></div>
       <div class="field"><label for="period">Период</label><select id="period"></select>
         <div id="customDates" class="dates" hidden><input type="date" id="dFrom" aria-label="С"> — <input type="date" id="dTo" aria-label="По"></div></div>
       <div class="field"><label for="me">Кто вы</label><select id="me"></select><small>Будете первым участником и синим цветом.</small></div>
@@ -80,13 +77,14 @@
 <div id="shell" hidden>
   <header class="sh">
     <div class="sh-t"><h1 id="shTitle"></h1><p id="shMeta"></p></div>
-    <div class="actions"><button class="btn" id="shPlay">▶ Смотреть историю</button><button class="btn ghost" id="shBack">← Файл и настройки</button></div>
+    <div class="actions"><label class="shrel">Тип <select id="shRel"></select></label><button class="btn" id="shPlay">▶ Смотреть историю</button><button class="btn ghost" id="shBack">← Файл и настройки</button></div>
   </header>
   <nav id="tabs" class="tabs" role="tablist" aria-label="Разделы"></nav>
   <main class="views">
     <div class="view" id="v-overview"></div><div class="view wrapv" id="v-analytics" hidden></div><div class="view" id="v-calendar" hidden></div>
     <div class="view" id="v-lingo" hidden></div><div class="view" id="v-topics" hidden></div><div class="view" id="v-memories" hidden></div>
     <div class="view" id="v-compare" hidden></div><div class="view" id="v-quiz" hidden></div><div class="view" id="v-metrics" hidden></div>
+    <div class="view" id="v-history" hidden></div><div class="view" id="v-squad" hidden></div><div class="view" id="v-universe" hidden></div><div class="view" id="v-noms" hidden></div><div class="view" id="v-data" hidden></div>
     <div class="view" id="v-present" hidden></div><div class="view" id="v-builder" hidden></div><div class="view" id="v-settings" hidden></div>
   </main>
 </div>

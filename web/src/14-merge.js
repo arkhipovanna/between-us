@@ -149,7 +149,10 @@ async function scopeMessages(S, scope, opt = {}, onProgress) {
   const convs = scope.convKeys.map(k => S.convs.get(k)).filter(Boolean);
   const msgs = [], names = {}, platOf = {};
   const uidOfOid = new Map();
-  for (const c of convs) for (const m of S.activeMsgs(c)) if (m.oid != null) uidOfOid.set(c.key + '#' + m.oid, m.uid);
+  // устойчивый id сообщения (не меняется между загрузками) — для скрытых сообщений и сохранённых настроек
+  const sidOf = (c, m) => m.oid != null ? hashStr(c.key + '#' + m.oid) : hashStr(c.key + '|' + m.sender + '|' + (m.w != null ? m.w : m.u) + '|' + m.text.slice(0, 60));
+  for (const c of convs) for (const m of S.activeMsgs(c)) if (m.oid != null) uidOfOid.set(c.key + '#' + m.oid, sidOf(c, m));
+  let seq = 0;
   let i = 0;
   const total = convs.reduce((a, c) => a + c.msgs.length, 0) || 1;
   for (const c of convs) {
@@ -167,7 +170,7 @@ async function scopeMessages(S, scope, opt = {}, onProgress) {
       const text = m.text || '';
       const rawToks = m.svc ? [] : tokens(text.replace(URL_RE, ' '));
       msgs.push({
-        id: m.uid, t, day: Math.floor((t - dayStart * HOUR) / DAY), sid: pid, cv: c.key, plat: c.plat, text, rawToks, toks: rawToks.map(squeeze),
+        id: sidOf(c, m), seq: seq++, uid: m.uid, t, day: Math.floor((t - dayStart * HOUR) / DAY), sid: pid, cv: c.key, plat: c.plat, text, rawToks, toks: rawToks.map(squeeze),
         service: !!m.svc, action: m.act === 'system' ? null : m.act, callDur: m.callDur || 0, discard: m.discard || null,
         fwd: !!m.fwd, media: m.media === 'unknown' ? 'file' : m.media, duration: m.dur || 0, durKnown: m.dur != null || !m.media,
         links: m.links || 0, sticker: m.sticker, edited: !!m.edited, del: !!m.del,
@@ -176,7 +179,7 @@ async function scopeMessages(S, scope, opt = {}, onProgress) {
       platOf[c.plat] = 1;
     }
   }
-  msgs.sort((a, b) => a.t - b.t || a.id - b.id);
+  msgs.sort((a, b) => a.t - b.t || a.seq - b.seq);
   const title = scope.title || (convs.length === 1 ? convs[0].title : '');
   return { msgs, names, group: scope.kind === 'group' || (scope.kind === 'single' && convs[0] && convs[0].type === 'group'), chatName: title, plats: Object.keys(platOf), convs };
 }

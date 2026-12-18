@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 // ═══════════════════════════ Utilities ═══════════════════════════
 // Счётчики, форматирование чисел и дат, нормализация текста, детерминированный ГСЧ, контраст цветов.
 
@@ -85,6 +85,8 @@ const isUpper = c => c !== c.toLowerCase() && c === c.toUpperCase();
 const LETTER = /\p{L}/u;
 const emojis = text => (text.match(EMOJI_RE) || []).map(e => e.replace(/\uFE0F/g, '')).filter(e => !NOT_EMOJI.has(e));
 const first = s => [...s][0];
+// Ячейка CSV: кавычки по необходимости и защита от формул (=, +, -, @ в начале текста исполняются в Excel)
+const csvCell = v => { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // ── детерминированный генератор случайных чисел (для викторины и «случайных воспоминаний») ──

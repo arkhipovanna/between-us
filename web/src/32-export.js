@@ -117,7 +117,7 @@ function exportDashboardHTML() {
   download(new Blob([htmlShell(document.title, css, body, document.getElementById('reportjs').textContent)], { type: 'text/html' }), exportName('html', '-dashboard'));
 }
 function exportJSON(M) { download(new Blob([JSON.stringify(modelJSON(M), null, 2)], { type: 'application/json' }), exportName('json', '-stats')); }
-function csvOf(rows) { const q = v => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }; return '\uFEFF' + rows.map(r => r.map(q).join(';')).join('\r\n'); }
+function csvOf(rows) { return '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n'); }
 function monthsCSV(M) {
   const rows = [['месяц', 'дней в периоде', 'неполный', ...Object.values(SERIES_KEYS).map(x => x[0] + ' (всего)'), ...M.people.map(s => M.names[s] + ': сообщ.')]];
   for (const e of M.evo) rows.push([e.label, e.days, e.partial ? 'да' : '', ...Object.keys(SERIES_KEYS).map(k => Math.round(e.total[k] * 10) / 10), ...M.people.map(s => e.per[s] || 0)]);

@@ -1,12 +1,12 @@
 // ═══════════════════════════ Settings & App shell ═══════════════════════════
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const state = { data: null, chats: [], chat: null, parsed: null, R: null, M: null, deck: null, tab: 'overview', demo: false, overflow: null };
+const state = { parsed: null, social: null, noms: [], R: null, M: null, deck: null, tab: 'overview', demo: false, overflow: null };
 
 // ── настройки: хранятся отдельно от переписки (localStorage), только параметры и раскладки ──
 const SETTINGS_KEY = 'between-us:v2';
 const DEFAULT_SETTINGS = { mode: 'multicolor', fmt: '916', comp: 'auto', duration: 6, motion: true, anon: 'none', quotes: true, lemma: true,
-  customPalette: null, metrics: [], decks: {}, hidden: {}, tz: 'export', dayStart: 5 };
+  customPalette: null, metrics: [], decks: {}, hidden: {}, tz: 'export', dayStart: 5, rel: null, hiddenNoms: [] };
 let settings = loadSettings();
 function loadSettings() {
   try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); return Object.assign({}, DEFAULT_SETTINGS, s); } catch (e) { return { ...DEFAULT_SETTINGS }; }
@@ -21,6 +21,7 @@ function saveSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* приватный режим — просто не сохраняем */ }
 }
 if (settings.customPalette) CUSTOM_PALETTE = Object.assign({}, CUSTOM_PALETTE, settings.customPalette);
+// ключ настроек: хеш режима и списка переписок (см. Imp.onScope)
 const chatKeyOf = chat => 'c' + hashStr(String((chat.messages || []).length) + '|' + ((chat.messages || [])[0] || {}).date + '|' + (chat.id || ''));
 const hiddenIds = () => (state.chatKey && settings.hidden[state.chatKey]) || [];
 
@@ -37,51 +38,7 @@ async function runBusy(text, fn) {
   try { return await fn(); } catch (e) { console.error(e); alert(e.message || String(e)); } finally { busy(); }
 }
 
-// ── загрузка ──
-async function loadFile(file) {
-  if (!file) return;
-  busy('Читаю файл…', 0); await nextFrame();
-  try {
-    const text = await file.text();
-    let data;
-    try { data = JSON.parse(text); } catch (e) {
-      throw new Error(/\.html?$/i.test(file.name)
-        ? 'Это HTML-экспорт. Нужен формат «Машиночитаемый JSON» — сделайте экспорт ещё раз и выберите его внизу окна экспорта.'
-        : 'Это не JSON-файл. Нужен result.json из папки экспорта Telegram.');
-    }
-    acceptData(data, false);
-    setStatus(`Файл прочитан: ${file.name}. Проверьте настройки и нажмите «Построить итоги».`);
-  } catch (e) { setStatus(e.message, true); }
-  busy();
-}
-function acceptData(data, demo) {
-  const chats = listChats(data);
-  if (!chats.length) throw new Error('В файле нет сообщений. Это точно result.json из экспорта Telegram?');
-  state.data = data; state.chats = chats; state.demo = demo;
-  $('#chat').innerHTML = chats.map((c, i) => `<option value="${i}">${esc(c.name || 'Без названия')} — ${fmt(c.messages.length)} сообщ.</option>`).join('');
-  $('#chatField').hidden = chats.length < 2;
-  $('#demoNote').hidden = !demo;
-  onChat();
-  $('#setup').hidden = false;
-  $('#setup').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-async function onChat() {
-  const chat = state.chats[+$('#chat').value || 0];
-  state.chat = chat; state.chatKey = chatKeyOf(chat);
-  const years = yearsOf(chat);
-  $('#period').innerHTML = years.map(([y, n]) => `<option value="${y}">${y} год — ${fmt(n)} сообщ.</option>`).join('') + '<option value="all">вся история</option><option value="custom">свои даты…</option>';
-  if (years.length > 1 && years[0][1] < 300) $('#period').value = String(years[1][0]); // текущий год только начался
-  $('#customDates').hidden = true;
-  const cnt = new Counter();
-  for (const m of chat.messages) if (m.type === 'message' && !m.forwarded_from) cnt.inc(String(m.from_id || m.from || 'unknown'));
-  const names = {}; for (const m of chat.messages) if (m.from) names[String(m.from_id || m.from)] = m.from;
-  const people = cnt.most(8).map(x => x[0]);
-  $('#me').innerHTML = '<option value="">—</option>' + people.map(s => `<option value="${esc(s)}">${esc(names[s] || s)}</option>`).join('');
-  $('#names').innerHTML = people.map(s => `<div class="nm"><span class="sw"></span><input data-sid="${esc(s)}" value="${esc((names[s] || s).split(' ')[0].toLowerCase())}" aria-label="Имя для ${esc(names[s] || s)}"></div>`).join('');
-  $('#groupNote').hidden = !(isGroupChat(chat) || people.length > 2);
-  paintNames();
-  state.parsed = null;
-}
+// ── загрузка: см. 43-import-ui.js (несколько файлов и мессенджеров) ──
 function paintNames() {
   const me = $('#me').value, rows = $$('#names .nm');
   const order = rows.map(r => r.querySelector('input').dataset.sid);
@@ -101,36 +58,45 @@ function readOptions() {
 }
 
 async function build() {
-  if (!state.chat) return;
+  const keys = Imp.convKeys();
+  if (!keys.length) return;
+  const sc = Imp.scope;
+  if (!sc.rel) { setStatus('Выберите тип отношений на шаге 4 — от него зависит набор кадров.', true); $('#scRel').focus(); return; }
   const opt = readOptions();
+  const P = Imp.S.people;
+  if (opt.me && (!P.me() || P.me().pid !== opt.me)) P.setMe(opt.me);
   const names = {};
   $$('#names input').forEach(i => { if (i.value.trim()) names[i.dataset.sid] = i.value.trim(); });
-  settings.tz = opt.tz; settings.dayStart = opt.dayStart; saveSettings();
+  settings.tz = opt.tz; settings.dayStart = opt.dayStart; settings.rel = sc.rel; saveSettings();
   try {
-    busy('Разбираю сообщения…', 0); await nextFrame();
-    const key = opt.tz + '|' + opt.dayStart;
-    if (!state.parsed || state.parsed.key !== key || state.parsed.chat !== state.chat) {
-      state.parsed = await parseMessages(state.chat, opt, p => busy('Разбираю сообщения…', p * 0.3));
-      state.parsed.key = key; state.parsed.chat = state.chat;
-    }
-    Object.assign(state.parsed.names, names);
+    busy('Собираю сообщения…', 0); await nextFrame();
+    const title = sc.kind === 'universe' ? 'вся вселенная' : sc.kind === 'unified' ? (P.get(sc.target) || {}).name : '';
+    state.parsed = await scopeMessages(Imp.S, { kind: sc.kind, convKeys: keys, title }, opt, p => busy('Собираю сообщения…', p * 0.3));
     opt.hidden = hiddenIds();
     state.opt = opt;
-    state.R = await analyze(state.parsed.msgs, { ...state.parsed.names, ...names }, opt, p => busy('Считаю статистику…', 0.3 + p * 0.6));
+    state.R = await analyze(state.parsed.msgs, { ...state.parsed.names, ...names }, opt, p => busy('Считаю статистику…', 0.3 + p * 0.5));
     state.R.chatName = state.parsed.chatName || '';
+    busy('Социальная аналитика…', 0.85); await nextFrame();
+    state.social = buildSocial(Imp.S, state.parsed, state.R, { scope: sc.kind, rel: sc.rel, knownSince: sc.known || null });
+    state.noms = sc.kind === 'universe' ? [] : nominations(state.parsed, state.R, state.social, settings.hiddenNoms || []);
+    state.allNames = Object.assign({}, state.parsed.names, names);
     busy('Собираю кадры…', 0.95); await nextFrame();
     await fontsReady();
     rebuildModel();
     const saved = !state.demo && settings.decks[state.chatKey];
-    state.deck = { fmt: (saved && saved.fmt) || settings.fmt, mode: (saved && saved.mode) || settings.mode, comp: (saved && saved.comp) || settings.comp, items: reconcileDeck(state.M, saved) || presetItems(state.M, 'full') };
+    const preset = PRESET_BY_REL[sc.kind === 'universe' ? 'universe' : sc.kind === 'group' ? 'squad' : sc.rel] || 'full';
+    state.deck = { fmt: (saved && saved.fmt) || settings.fmt, mode: (saved && saved.mode) || MODE_BY_REL[sc.rel] || settings.mode, comp: (saved && saved.comp) || settings.comp, items: reconcileDeck(state.M, saved) || presetItems(state.M, preset) };
     $('#landing').hidden = true; $('#shell').hidden = false;
     renderShellHead();
-    showTab(state.tab === 'overview' || !state.tab ? 'overview' : state.tab, true);
+    showTab(TABS.some(t => t[0] === state.tab) && state.tab ? state.tab : 'overview', true);
     window.scrollTo(0, 0);
     setStatus('Готово.');
   } catch (e) { console.error(e); setStatus(e.message, true); alert(e.message); }
   busy();
 }
+// Пресет и стиль по умолчанию для типа отношений (пользователь может сменить в конструкторе)
+const PRESET_BY_REL = { love: 'full', friendship: 'friendship', family: 'family', squad: 'squad', universe: 'universe', work: 'full', universal: 'full' };
+const MODE_BY_REL = { love: 'multicolor', friendship: 'friendship', family: 'family', squad: 'squad', work: 'editorial', universal: 'multicolor' };
 async function fontsReady() {
   if (!document.fonts) return;
   const sample = 'абвгдежзАБВabcXYZ0123456789';
@@ -138,8 +104,10 @@ async function fontsReady() {
     .map(f => document.fonts.load(f, sample).catch(() => null)));
   await document.fonts.ready;
 }
+const FINAL_BY_REL = { love: 'спасибо, что ты есть', friendship: 'спасибо, что ты рядом', family: 'люблю вас', squad: 'лучшая компания', work: 'отличная работа', universal: 'спасибо за этот год' };
 function rebuildModel() {
-  state.M = buildModel(state.R, { lemma: settings.lemma, anon: settings.anon, quotes: settings.quotes, title: state.opt.title, final: state.opt.final, metrics: settings.metrics, hidden: hiddenIds() });
+  state.M = buildModel(state.R, { lemma: settings.lemma, anon: settings.anon, quotes: settings.quotes, title: state.opt.title, final: state.opt.final || FINAL_BY_REL[Imp.scope.rel] || '', metrics: settings.metrics, hidden: hiddenIds() });
+  extendModel(state.M, { rel: Imp.scope.rel, scope: Imp.scope.kind, social: state.social, noms: state.noms, allNames: state.allNames, knownSince: Imp.scope.known || null });
   state.views = {};
 }
 // Пересчёт после смены словарей, времени или скрытых сообщений (без повторной загрузки файла).
@@ -147,11 +115,19 @@ async function reanalyze() { await build(); }
 
 function renderShellHead() {
   const M = state.M, R = M.R;
+  renderTabs();
+  $('#shRel').innerHTML = Object.entries(RELS).map(([k, n]) => `<option value="${k}"${k === M.rel ? ' selected' : ''}>${n}</option>`).join('');
   $('#shTitle').innerHTML = `${esc(M.title)} <span>итоги ${esc(M.yearLbl)}</span>`;
   $('#shMeta').textContent = `${fmt(R.total)} ${plural(R.total, MSGS)} · ${fdate(R.start, true)} — ${fdate(R.end, true)}${state.demo ? ' · ДЕМО: вымышленные данные' : ''}`;
 }
-const TABS = [['overview', 'Обзор'], ['analytics', 'Аналитика'], ['calendar', 'Календарь'], ['lingo', 'Лингвистика'], ['topics', 'Темы и эмоции'],
-  ['memories', 'Воспоминания'], ['compare', 'Сравнение годов'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
+const ALL_TABS = [['overview', 'Обзор'], ['analytics', 'Аналитика'], ['history', 'История'], ['squad', 'Компания'], ['universe', 'Вселенная'], ['noms', 'Номинации'], ['calendar', 'Календарь'], ['lingo', 'Лингвистика'], ['topics', 'Темы и эмоции'],
+  ['memories', 'Воспоминания'], ['compare', 'Сравнение годов'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['data', 'Данные'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
+let TABS = ALL_TABS;
+const TAB_WHEN = { history: M => M.soc && M.soc.hist, squad: M => M.soc && M.soc.group.people >= 3 && M.scope !== 'universe', universe: M => M.soc && M.soc.uni, noms: M => M.noms && M.noms.length, data: M => !!M.soc };
+function renderTabs() {
+  TABS = ALL_TABS.filter(([k]) => !TAB_WHEN[k] || TAB_WHEN[k](state.M));
+  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="false">${n}</button>`).join('');
+}
 function showTab(t, force) {
   state.tab = t;
   $$('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
@@ -172,30 +148,41 @@ function openPresentation(start = 0, autoplay = false) {
 function clearAll() {
   if (!confirm('Удалить загруженную переписку из памяти страницы и все сохранённые настройки этого браузера?')) return;
   try { localStorage.removeItem(SETTINGS_KEY); } catch (e) { /* ничего */ }
+  Imp.S = new Session(); state.parsed = state.R = state.M = state.social = null;
   location.reload();
 }
 
 function init() {
   if (!settings.motion) document.body.classList.add('nomotion');
-  const drop = $('#drop'), input = $('#file');
+  const drop = $('#drop'), input = $('#file'), folder = $('#folder');
+  Imp.render();
   drop.addEventListener('click', () => input.click());
   drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
-  input.addEventListener('change', () => loadFile(input.files[0]));
+  input.addEventListener('click', e => e.stopPropagation());
+  input.addEventListener('change', () => { Imp.addFiles([...input.files]); input.value = ''; });
+  folder.addEventListener('change', () => { Imp.addFiles([...folder.files]); folder.value = ''; });
+  $('#pickFolder').addEventListener('click', () => folder.click());
   ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
-  document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && $('#shell').hidden) loadFile(f); });
-  $('#demo').addEventListener('click', () => { acceptData({ name: 'demo', ...makeDemoChat() }, true); $('#period').value = 'all'; $('#title').value = ''; setStatus('Загружены демо-данные: вымышленная переписка Ани и Миши.'); build(); });
-  $('#chat').addEventListener('change', onChat);
+  document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length && $('#shell').hidden) Imp.addFiles([...f]); });
+  $('#demo').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('pair'); $('#period').value = 'all'; $('#title').value = ''; setStatus('Демо: вымышленная переписка Ани и Миши.'); await build(); }));
+  $('#demoUni').addEventListener('click', () => runBusy('Готовлю демо…', async () => { await Imp.demo('universe'); $('#period').value = 'all'; setStatus('Демо: вымышленные Telegram, WhatsApp и ВКонтакте. Проверьте участников и режим — и нажмите «Построить итоги».'); $('#sources').scrollIntoView({ behavior: 'smooth' }); }));
   $('#me').addEventListener('change', paintNames);
   $('#period').addEventListener('change', () => { $('#customDates').hidden = $('#period').value !== 'custom'; });
   $('#build').addEventListener('click', build);
   $('#tz').innerHTML = `<option value="export">как в экспорте (время компьютера, где делали экспорт)</option>` + tzList().map(z => `<option value="${z}">${z}</option>`).join('');
   $('#tz').value = settings.tz; if (!$('#tz').value) $('#tz').value = 'export';
   $('#dayStart').value = String(settings.dayStart);
-  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="false">${n}</button>`).join('');
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
   $('#shBack').addEventListener('click', () => { $('#shell').hidden = true; $('#landing').hidden = false; window.scrollTo(0, 0); });
   $('#shPlay').addEventListener('click', () => openPresentation(0, false));
+  // смена типа отношений без повторной загрузки и пересчёта: другой набор глав, пресет и стиль
+  $('#shRel').addEventListener('change', e => {
+    Imp.scope.rel = e.target.value; settings.rel = e.target.value;
+    rebuildModel();
+    state.deck = Object.assign(state.deck, { mode: MODE_BY_REL[Imp.scope.rel] || state.deck.mode, items: presetItems(state.M, PRESET_BY_REL[Imp.scope.kind === 'universe' ? 'universe' : Imp.scope.kind === 'group' ? 'squad' : Imp.scope.rel] || 'full') });
+    saveSettings(); renderShellHead(); showTab(state.tab, true);
+  });
   $$('.clearAll').forEach(b => b.addEventListener('click', clearAll));
 }
 function tzList() {

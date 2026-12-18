@@ -30,21 +30,22 @@ ${S.answered != null ? `<p class="qz-ex">${S.answered === q.answer ? '✓ Вер
   <div class="field"><label>Режим</label><select id="qMode">${Object.entries(QUIZ_MODES).map(([k, n]) => `<option value="${k}"${k === c.mode ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="field"><label>Сложность</label><select id="qLevel">${Object.entries(QUIZ_LEVELS).map(([k, n]) => `<option value="${k}"${k === c.level ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="field"><label>Вопросов</label><select id="qCount">${[5, 10, 15, 20].map(n => `<option${n === c.count ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
-  <div class="field"><label>Игроков</label><select id="qPlayers"><option value="1"${c.players === 1 ? ' selected' : ''}>1</option><option value="2"${c.players === 2 ? ' selected' : ''}>2 — по очереди</option></select></div>
-  <div class="field"><label>Имена игроков</label><input id="qN1" value="${esc(c.names[0])}" maxlength="20"><input id="qN2" value="${esc(c.names[1])}" maxlength="20"></div>
+  <div class="field"><label>Для кого</label><select id="qAud">${Object.entries(QUIZ_AUDIENCE).map(([k, n]) => `<option value="${k}"${k === c.audience ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="field"><label>Игроков</label><select id="qPlayers">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${c.players === n ? ' selected' : ''}>${n}${n > 1 ? ' — по очереди' : ''}</option>`).join('')}</select></div>
+  <div class="field"><label>Имена игроков</label><input id="qNames" value="${esc(c.names.join(', '))}" maxlength="200"><small>Через запятую. Вопросы задаются по очереди, у каждого свой счёт.</small></div>
   <div class="field wide"><label><input type="checkbox" id="qSens" ${c.sensitive ? 'checked' : ''}> разрешить цитаты с номерами, адресами, ссылками и длинными числами</label>
     <small>По умолчанию такие сообщения в вопросы не попадают. Включайте, только если играете вдвоём и вам обоим это нормально.${state.M.quotes ? '' : ' Сейчас цитаты выключены в настройках обезличивания — вопросов «Кто это написал?» не будет.'}</small></div>
 </div>
 <div class="actions"><button class="btn" id="qStart">Начать</button></div></section>`;
     v.querySelector('#qStart').onclick = () => {
       Object.assign(c, { mode: v.querySelector('#qMode').value, level: v.querySelector('#qLevel').value, count: +v.querySelector('#qCount').value, players: +v.querySelector('#qPlayers').value,
-        names: [v.querySelector('#qN1').value.trim() || 'Игрок 1', v.querySelector('#qN2').value.trim() || 'Игрок 2'], sensitive: v.querySelector('#qSens').checked, seed: (Date.now() & 0xffffff) || 1 });
+        audience: v.querySelector('#qAud').value, names: Array.from({ length: 8 }, (_, i) => (v.querySelector('#qNames').value.split(',')[i] || '').trim().slice(0, 20) || `Игрок ${i + 1}`), sensitive: v.querySelector('#qSens').checked, seed: (Date.now() & 0xffffff) || 1 });
       this.start();
     };
   },
   start(sameSeed) {
     const c = this.cfg;
-    const qs = generateQuiz(state.M.R, { mode: c.mode, level: c.level, count: c.count, seed: c.seed, allowSensitive: c.sensitive, quotes: state.M.quotes, hidden: hiddenIds() });
+    const qs = generateQuiz2(state.M, { audience: c.audience, mode: c.mode, level: c.level, count: c.count, seed: c.seed, allowSensitive: c.sensitive, quotes: state.M.quotes, hidden: hiddenIds() });
     // имена в вариантах — с учётом обезличивания
     const map = Object.fromEntries(state.M.people.map(s => [state.M.R.names[s], state.M.names[s]]));
     qs.forEach(q => { q.options = q.options.map(o => (map[o] != null ? map[o] : o)); q.explain = q.explain && Object.entries(map).reduce((t, [a, b]) => t.split(a).join(b), q.explain); });
@@ -54,16 +55,21 @@ ${S.answered != null ? `<p class="qz-ex">${S.answered === q.answer ? '✓ Вер
   },
   finish() {
     const S = this.S, v = this.v, P = S.players, n = S.questions.length;
-    const best = P.length > 1 ? (P[0].score === P[1].score ? 'Ничья!' : `Победа: ${esc((P[0].score > P[1].score ? P[0] : P[1]).name)}`) : '';
-    const per = P.length > 1 ? Math.ceil(n / 2) : n;
+    const top = maxOf(P.map(p => p.score), 0), win = P.filter(p => p.score === top);
+    const best = P.length > 1 ? (win.length > 1 ? `Ничья: ${win.map(p => esc(p.name)).join(', ')}` : `Победа: ${esc(win[0].name)}`) : '';
+    const per = P.length > 1 ? Math.ceil(n / P.length) : n;
     const verdict = s => (s / per >= 0.8 ? 'Вы знаете свою переписку наизусть' : s / per >= 0.5 ? 'Неплохо!' : 'Есть что перечитать');
     v.innerHTML = `<section class="panel quiz qz-end"><p class="kicker">итог викторины</p>
 <div class="qz-score">${P.map(p => `<div><b>${p.score}</b><span>из ${P.length > 1 ? per : n} · ${esc(p.name)}</span><em>${verdict(p.score)}</em></div>`).join('')}</div>
 ${best ? `<h2>${best}</h2>` : ''}
-<div class="actions"><button class="btn" id="qAgain">Новая игра</button><button class="btn ghost" id="qRepeat">Повторить те же вопросы</button><button class="btn ghost" id="qSetup">Настройки</button></div></section>`;
+<div class="actions"><button class="btn" id="qAgain">Новая игра</button><button class="btn ghost" id="qCard">Карточка результата (PNG)</button><button class="btn ghost" id="qRepeat">Повторить те же вопросы</button><button class="btn ghost" id="qSetup">Настройки</button></div></section>`;
     v.querySelector('#qAgain').onclick = () => { this.cfg.seed = (Date.now() & 0xffffff) || 1; this.start(); };
     v.querySelector('#qRepeat').onclick = () => this.start(true);
     v.querySelector('#qSetup').onclick = () => { this.S = null; this.setup(); };
+    v.querySelector('#qCard').onclick = () => runBusy('Рисую карточку…', async () => {
+      const html = renderFrame(state.M, { id: 'quiz-card', arg: { players: P.map(p => [p.name, p.score]), n: P.length > 1 ? per : n, aud: QUIZ_AUDIENCE[this.cfg.audience] } }, { fmt: '11', pal: 'sunny', comp: 'auto' });
+      await exportImages([{ html, key: 'quiz', title: 'Викторина' }], [1080, 1080]);
+    });
   },
 };
 

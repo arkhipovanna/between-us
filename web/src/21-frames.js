@@ -35,11 +35,11 @@ const bigT = (t, cls = '') => `<div class="big ${cls}" data-fit>${t}</div>`;
 function legend(c, f, people = c.people) { return `<ul class="lg${people.length > 2 ? ' many' : ''}">${people.map(s => `<li>${c.pm(s)}<span class="ln">${c.nm(s)}</span><span class="lv">${f(s)}</span></li>`).join('')}</ul>`; }
 function splitBar(c, vals) {
   const tot = sum(c.people.map(s => vals[s] || 0)) || 1;
-  return `<div class="sp" data-a="grow">${c.people.filter(s => vals[s] > 0).map((s, i) => `<span style="--c:${c.col(s)};flex:${vals[s]};--i:${i}"><b>${Math.round(vals[s] / tot * 100)}%</b></span>`).join('')}</div>`;
+  return `<div class="sp" data-a="grow">${c.people.filter(s => vals[s] > 0).map((s, i) => `<span style="--c:${c.col(s)};flex:${vals[s]};--i:${i}"><b>${vals[s] / tot >= 0.06 ? Math.round(vals[s] / tot * 100) + '%' : ''}</b></span>`).join('')}</div>`;
 }
 function vbars(vals, labels, hi, opts = {}) {
   const mx = Math.max(1, ...vals);
-  return `<div class="vb${opts.cls ? ' ' + opts.cls : ''}" data-a="rise">${vals.map((v, i) => `<div class="vbc${i === hi ? ' hi' : ''}" style="--i:${i}"><i style="--h:${(v / mx * 100).toFixed(1)}%"></i>${labels ? `<span>${labels[i]}</span>` : ''}</div>`).join('')}</div>`;
+  return `<div class="vb${opts.cls ? ' ' + opts.cls : ''}" data-a="rise"${vals.length > 24 ? ' data-clip' : ''}>${vals.map((v, i) => `<div class="vbc${i === hi ? ' hi' : ''}" style="--i:${i}"><i style="--h:${(v / mx * 100).toFixed(1)}%"></i>${labels ? `<span>${labels[i]}</span>` : ''}</div>`).join('')}</div>`;
 }
 function hbars(rows, opts = {}) { // rows: [label, value, color?, extra]
   const mx = Math.max(1, ...rows.map(r => r[1]));
@@ -188,7 +188,7 @@ F('best-month', 'time', 'Лучший месяц', {
   prefer: ['poppink', 'lavender', 'swiss'], anim: 'rise', when: M => M.R.months.size >= 3,
   body: c => {
     const ks = [...c.R.months.keys()].sort((a, b) => a - b), v = ks.map(k => c.R.months.get(k).cnt.total()), t = v.indexOf(Math.max(...v));
-    return { main: `${kick('самый болтливый месяц')}${bigT(MONTHS[ks[t] % 12])}${hl(`${fmt(v[t])} ${plural(v[t], MSGS)}`)}`, viz: vbars(v, ks.map(k => MON[k % 12].slice(0, ks.length > 14 ? 1 : 3)), t, { cls: 'mo' }) };
+    return { main: `${kick('самый болтливый месяц')}${bigT(MONTHS[ks[t] % 12])}${hl(`${fmt(v[t])} ${plural(v[t], MSGS)}${ks.length > 12 ? ` · ${Math.floor(ks[t] / 12)}` : ''}`)}`, viz: vbars(v, ks.map(k => (ks.length > 24 ? (k % 12 === 0 ? "'" + String(Math.floor(k / 12)).slice(2) : '') : MON[k % 12].slice(0, ks.length > 14 ? 1 : 3))), t, { cls: 'mo' }) };
   },
 });
 F('record-day', 'time', 'Рекордный день', {

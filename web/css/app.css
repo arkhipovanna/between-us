@@ -178,3 +178,36 @@ body:not(.printing) #printdeck{display:none}
   body.printing #printdeck .pp{break-after:page;page-break-after:always;overflow:hidden}
   body.printing #printdeck .fr{transform:none!important}
 }
+/* ── v2.1: импорт, источники, участники, режимы, новые вкладки ── */
+.pd{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--c);margin-right:.4em;vertical-align:-.02em}
+.guides details summary{display:flex;align-items:center}
+.guides .steps code{font-size:.85em;background:color-mix(in srgb,currentColor 8%,transparent);padding:2px 6px;border-radius:6px;display:inline-block}
+.rads{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 16px}
+.rad{border:2px solid var(--ink,#141414);border-radius:100px;padding:8px 16px;cursor:pointer;font-weight:600}
+.rad.dis{opacity:.45;cursor:not-allowed}
+.rad:has(input:checked){background:var(--ink,#141414);color:var(--paper,#F5F2E7)}
+.sug{border:2px dashed currentColor;border-radius:14px;padding:12px 14px;margin:10px 0}
+.sug>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.sug em{opacity:.7;font-style:normal;font-size:.9em}
+.idk{display:inline-flex;align-items:center;gap:4px;font-size:.85em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:8px;padding:1px 6px;margin:2px;max-width:100%;overflow-wrap:anywhere}
+.idk .x{border:0;background:none;cursor:pointer;font:inherit;padding:0 2px;opacity:.6}
+.tbl td input{max-width:14em;font:inherit;padding:4px 6px}
+.tbl td select{max-width:14em}
+tr.off{opacity:.5}
+.tbl .err{color:#C62828;font-size:.85em}
+.tbl .note,.tbl .ask{font-size:.82em;max-width:34em}
+.tbl .acts{white-space:nowrap}
+.sus{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.sus q{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.ql{margin:8px 0 0;padding-left:1.2em}
+.nd{opacity:.6;font-style:italic}
+.ptl{display:flex;gap:2px;height:42px;margin:6px 0 12px}
+.ptl span{flex:1 1 0;min-width:0;background:var(--c);border-radius:3px;position:relative}
+.ptl i{position:absolute;top:100%;left:0;font-size:11px;font-style:normal;opacity:.7}
+.gxw .gx-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.gxbox{width:100%!important;height:auto!important;border-radius:18px;padding:10px;touch-action:none;cursor:grab;background:var(--bg);color:var(--fg)}
+.gxbox .gx{width:100%;height:min(70vh,560px);display:block}
+.gxbox .gx line{stroke:var(--fg)}.gxbox .gx circle{stroke:var(--bg);stroke-width:3}.gxbox .gx text{fill:var(--fg);font:600 13px "Inter Tight",sans-serif;text-anchor:middle}
+.mx td{text-align:center;background:color-mix(in srgb,#2745EF calc(var(--o,0)*70%),transparent)}
+.mx td.x{background:color-mix(in srgb,currentColor 8%,transparent)}
+.shrel{display:flex;align-items:center;gap:6px;font-weight:600}
