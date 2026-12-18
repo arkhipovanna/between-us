@@ -295,3 +295,4 @@ tr.off{opacity:.5}
 #sources .ib:hover{background:var(--ink);color:var(--paper)}
 #sources .ib.del:hover{background:#C62828;border-color:#C62828;color:#fff}
 #sources .per{white-space:nowrap}#sources .per small{display:block;color:var(--ink2);font-size:12px}
+.thn{font-size:10.5px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink2)}
