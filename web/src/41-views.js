@@ -158,7 +158,14 @@ ${block('Скрытые сообщения', `<p>Скрыто: <b>${hidden.size}
     }
     const mx = Math.max(1e-9, ...evo.map(e => e.perDay[metric]));
     const chart = `<div class="evo">${evo.map(e => `<div class="${e.partial ? 'pt' : ''}" data-tip="${esc(e.label)}\n${f2(e.perDay[metric])} в день${e.partial ? '\nнеполный период' : ''}"><i style="height:${(e.perDay[metric] / mx * 100).toFixed(1)}%"></i><small>${esc(unit === 'month' ? MON[e.k % 12] : e.label)}</small></div>`).join('')}</div>`;
-    v.innerHTML = `<div class="vgrid">${block(C && C.mode === 'halves' ? 'Как всё изменилось: первая и вторая половина периода' : 'Как всё изменилось', cmpHtml, 'Всё пересчитано на один день, поэтому неполный год или половина сравниваются честно. Для сравнения годов выберите период «вся история».')}
+    const Y = M.yoy;
+    const yoyHtml = Y ? `<div class="yoyhead"><div><small>${Y.P}</small><b>${f1(Y.main.a)}</b></div><span>→</span><div><small>${Y.Y}</small><b>${f1(Y.main.b)}</b></div><em class="${Y.main.change == null || Y.main.change >= 0 ? 'up' : 'dn'}">${chgPct(Y.main.change)}</em><p>сообщений в день</p></div>`
+      + rowsTable(['', String(Y.P), String(Y.Y), 'изменение'], Y.rows.map(r => [r.label, r.f(r.a), r.f(r.b), r.change == null ? '—' : `<b class="${r.change > 0 ? 'up' : 'dn'}">${chgPct(r.change)}</b>`]))
+      + `<div class="cols" style="margin-top:14px"><div><p class="ph">слова ${Y.Y} года</p><p>${Y.newWords.map(x => esc(x[0])).join(', ') || '—'}</p></div><div><p class="ph">остались в ${Y.P}</p><p>${Y.fadedWords.map(x => esc(x[0])).join(', ') || '—'}</p></div></div>`
+      + (Y.people.length > 1 ? rowsTable(['кто', String(Y.P), String(Y.Y), 'в день'], Y.people.slice(0, 12).map(p => [anA(M, p.sid), fmt(p.a), fmt(p.b), p.a ? chgPct(p.rb / p.ra - 1) : 'новый'])) : '')
+      : '<p class="note">Для сравнения нужен прошлый год: хотя бы 60 дней и 50 сообщений в загруженных экспортах.</p>';
+    v.innerHTML = `<div class="vgrid">${block('Этот год против прошлого', yoyHtml, 'Сравниваются все загруженные сообщения выбранного года и предыдущего, в пересчёте на день. Если экспорт начинается или заканчивается посреди года, считаются только дни внутри экспорта.')}
+${block(C && C.mode === 'halves' ? 'Как всё изменилось: первая и вторая половина периода' : 'Как всё изменилось', cmpHtml, 'Всё пересчитано на один день, поэтому неполный год или половина сравниваются честно. Для сравнения годов выберите период «вся история».')}
 ${block('Динамика', `<div class="seg">${[['month', 'Месяцы'], ['quarter', 'Кварталы'], ['year', 'Годы']].map(([k, n]) => `<button data-unit="${k}" aria-pressed="${k === unit}">${n}</button>`).join('')}</div>
 <select id="evoMetric">${Object.entries(SERIES_KEYS).map(([k, x]) => `<option value="${k}"${k === metric ? ' selected' : ''}>${x[0]}</option>`).join('')}</select>${chart}
 ${rowsTable(['период', 'дней', 'всего', 'в день'], evo.map(e => [esc(e.label) + (e.partial ? ' <small>неполный</small>' : ''), fmt(e.days), fmt(Math.round(e.total[metric])), f2(e.perDay[metric])]))}`, 'Неполные периоды (меньше 80% дней) отмечены штриховкой.')}</div>`;

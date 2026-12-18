@@ -396,7 +396,7 @@ F('timeline', 'story', 'История', {
   body: c => ({ main: `${kick('история')}`, viz: `<ol class="tl" data-a="slide">${c.M.tl.slice(0, 7).map((e, i) => `<li style="--i:${i}"><time>${e.day != null ? fdate(e.day, true) : ''}</time><b>${esc(e.title)}</b>${e.text ? `<span>${esc(e.text)}</span>` : ''}</li>`).join('')}</ol>` }),
 });
 F('changes', 'story', 'Как всё изменилось', {
-  prefer: ['acid', 'swiss', 'electric'], anim: 'slide', when: M => !!M.cmp,
+  prefer: ['acid', 'swiss', 'electric'], anim: 'slide', when: M => !!M.cmp && !M.yoy,
   body: c => {
     const C = c.M.cmp, lbl = { msgs: 'сообщений в день', words: 'слов в день', love: 'признаний', laugh: 'смеха', cute: 'нежностей', night: 'ночных сообщений', voice: 'голосовых' };
     const rows = C.metrics.filter(m => m.change != null && Math.abs(m.change) >= 0.05).slice(0, 5);

@@ -76,6 +76,7 @@ async function build() {
     state.R.chatName = state.parsed.chatName || '';
     busy('Социальная аналитика…', 0.85); await nextFrame();
     state.social = buildSocial(Imp.S, state.parsed, state.R, { scope: sc.kind, rel: sc.rel, knownSince: sc.known || null });
+    state.yoy = yoyCompare(state.parsed, state.R, opt);
     state.noms = sc.kind === 'universe' ? [] : nominations(state.parsed, state.R, state.social, settings.hiddenNoms || []);
     state.allNames = Object.assign({}, state.parsed.names, names);
     busy('Собираю кадры…', 0.95); await nextFrame();
@@ -105,7 +106,7 @@ async function fontsReady() {
 const FINAL_BY_REL = { love: 'спасибо, что ты есть', friendship: 'спасибо, что ты рядом', family: 'люблю вас', squad: 'лучшая компания', work: 'отличная работа', universal: 'спасибо за этот год' };
 function rebuildModel() {
   state.M = buildModel(state.R, { lemma: settings.lemma, anon: settings.anon, quotes: settings.quotes, title: state.opt.title, final: state.opt.final || FINAL_BY_REL[Imp.scope.rel] || '', metrics: settings.metrics, hidden: hiddenIds() });
-  extendModel(state.M, { rel: Imp.scope.rel, scope: Imp.scope.kind, social: state.social, noms: state.noms, allNames: state.allNames, knownSince: Imp.scope.known || null });
+  extendModel(state.M, { rel: Imp.scope.rel, scope: Imp.scope.kind, social: state.social, noms: state.noms, allNames: state.allNames, knownSince: Imp.scope.known || null, yoy: state.yoy });
   state.views = {};
 }
 // Пересчёт после смены словарей, времени или скрытых сообщений (без повторной загрузки файла).
@@ -119,7 +120,7 @@ function renderShellHead() {
   $('#shMeta').textContent = `${fmt(R.total)} ${plural(R.total, MSGS)} · ${fdate(R.start, true)} — ${fdate(R.end, true)}${state.demo ? ' · ДЕМО: вымышленные данные' : ''}`;
 }
 const ALL_TABS = [['overview', 'Обзор'], ['analytics', 'Аналитика'], ['history', 'История'], ['squad', 'Компания'], ['universe', 'Вселенная'], ['noms', 'Номинации'], ['calendar', 'Календарь'], ['lingo', 'Лингвистика'], ['topics', 'Темы и эмоции'],
-  ['memories', 'Воспоминания'], ['compare', 'Сравнение годов'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['data', 'Данные'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
+  ['memories', 'Воспоминания'], ['compare', 'Год к году'], ['quiz', 'Викторина'], ['metrics', 'Метрики'], ['data', 'Данные'], ['present', 'Презентация'], ['builder', 'Конструктор'], ['settings', 'Настройки']];
 let TABS = ALL_TABS;
 const TAB_WHEN = { history: M => M.soc && M.soc.hist, squad: M => M.soc && M.soc.group.people >= 3 && M.scope !== 'universe', universe: M => M.soc && M.soc.uni, noms: M => M.noms && M.noms.length, data: M => !!M.soc };
 function renderTabs() {

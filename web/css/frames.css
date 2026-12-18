@@ -275,3 +275,12 @@
 .fr.fmt-169 .gx{max-height:640px}
 .fr.fmt-11 .nb div:nth-child(n+7),.fr.fmt-169 .nb div:nth-child(n+7){display:none}
 .fr.fmt-11 .q2,.fr.fmt-169 .q2{font-size:44px}
+/* этот год против прошлого */
+.fr .big.dn{color:color-mix(in srgb,var(--fg) 70%,var(--bg))}
+.fr .yy{display:flex;align-items:center;gap:40px;margin-top:10px}
+.fr .yy>div{display:flex;flex-direction:column;gap:4px}
+.fr .yy small{font-family:"JetBrains Mono",monospace;font-size:26px;letter-spacing:.06em;opacity:.7}
+.fr .yy b{font-family:"Unbounded",sans-serif;font-weight:800;font-size:92px;line-height:1;letter-spacing:-.04em}
+.fr .yy span{font-size:24px;opacity:.7}
+.fr .yy .ar{font-family:"Unbounded",sans-serif;font-size:80px;color:var(--hl,currentColor)}
+.fr .chips.mut span{opacity:.55;text-decoration:line-through;text-decoration-thickness:3px}
